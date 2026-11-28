@@ -15,6 +15,8 @@ interface ConfirmDialogProps {
   cancelLabel?: string;
   variant?: 'danger' | 'primary';
   isPending?: boolean;
+  /** Aviso de consequências da ação, exibido antes dos botões. */
+  warning?: string;
   errorMessage?: string | null;
 }
 
@@ -28,6 +30,7 @@ export function ConfirmDialog({
   cancelLabel = 'Cancelar',
   variant = 'danger',
   isPending = false,
+  warning,
   errorMessage,
 }: ConfirmDialogProps) {
   return (
@@ -36,6 +39,12 @@ export function ConfirmDialog({
         <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.6 }}>
           {description}
         </Typography>
+
+        {warning && (
+          <Alert severity="warning" variant="outlined">
+            {warning}
+          </Alert>
+        )}
 
         {errorMessage && (
           <Alert severity="error" variant="outlined">

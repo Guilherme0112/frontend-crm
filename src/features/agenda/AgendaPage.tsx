@@ -1,6 +1,7 @@
 import Button from '@mui/material/Button';
 import IconButton from '@mui/material/IconButton';
 import { useEffect, useMemo, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   Ban,
   CalendarDays,
@@ -23,7 +24,7 @@ import { TableRowsSkeleton } from '@/src/components/common/Skeleton';
 import { StatusIndicator } from '@/src/components/common/StatusBadge';
 import { TableActionsMenu } from '@/src/components/common/TableActionsMenu';
 import { cn } from '@/src/lib/cn';
-import type { AgendaEvent, AgendaEventStatus } from '@/src/lib/types';
+import type { AgendaEvent, AgendaEventStatus, ListAgendaEventsParams } from '@/src/lib/types';
 import { AgendaEventDrawer } from './AgendaEventDrawer';
 import {
   AGENDA_STATUS_META,
@@ -154,15 +155,46 @@ function EventRow({
   );
 }
 
+function toPositiveId(value: string | null): number | null {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const parsed = Number(value);
+  return parsed > 0 ? parsed : null;
+}
+
+function toPositivePage(value: string | null): number {
+  if (!value || !/^\d+$/.test(value)) return 1;
+  const parsed = Number(value);
+  return parsed > 0 ? parsed : 1;
+}
+
+function dateFromParam(value: string | null): Date {
+  if (value && /^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    if (!Number.isNaN(date.getTime())) return date;
+  }
+  return new Date();
+}
+
+function statusFromParam(value: string | null): AgendaEventStatus | null {
+  return AGENDA_STATUS_OPTIONS.some((option) => option.value === value)
+    ? (value as AgendaEventStatus)
+    : null;
+}
+
 export function AgendaPage() {
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(new Date()));
-  const [selectedDayIndex, setSelectedDayIndex] = useState(() => {
-    const weekday = new Date().getDay();
-    return weekday === 0 ? 6 : weekday - 1; // segunda = 0
-  });
-  const [assignedTo, setAssignedTo] = useState<number | null>(null);
-  const [leadId, setLeadId] = useState<number | null>(null);
-  const [status, setStatus] = useState<AgendaEventStatus | null>(null);
+  /*
+   * Todo filtro vive na URL: a Visão Geral aponta para `/agenda?view=pending`
+   * (e qualquer outro destino pode fazer o mesmo), e voltar/avançar do navegador
+   * preserva dia, responsável, lead, status e página.
+   */
+  const [searchParams, setSearchParams] = useSearchParams();
+  const pendingOnly = searchParams.get('view') === 'pending';
+  const assignedTo = toPositiveId(searchParams.get('assigned_to'));
+  const leadId = toPositiveId(searchParams.get('lead_id'));
+  const status = statusFromParam(searchParams.get('status'));
+  const dayPage = toPositivePage(searchParams.get('page'));
+
   const [drawer, setDrawer] = useState<DrawerState | null>(null);
   const [cancelTarget, setCancelTarget] = useState<{ id: number; leadId: number } | null>(null);
   // Users/leads só entram quando o filtro é aberto; eventos entram por dia.
@@ -170,34 +202,57 @@ export function AgendaPage() {
   const [leadFilterOpen, setLeadFilterOpen] = useState(false);
   const [leadSearch, setLeadSearch] = useState('');
   const [leadPage, setLeadPage] = useState(1);
-  const [dayPage, setDayPage] = useState(1);
 
+  const selectedDate = useMemo(() => dateFromParam(searchParams.get('date')), [searchParams]);
+  const weekStart = useMemo(() => startOfWeek(selectedDate), [selectedDate]);
+  const selectedDayIndex = selectedDate.getDay() === 0 ? 6 : selectedDate.getDay() - 1;
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)),
     [weekStart],
-  );
-  const selectedDate = useMemo(
-    () => addDays(weekStart, selectedDayIndex),
-    [weekStart, selectedDayIndex],
   );
   useEffect(() => {
     setLeadPage(1);
   }, [leadSearch]);
 
+  const updateParams = (changes: Record<string, string | null>) => {
+    const next = new URLSearchParams(searchParams);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value === null || value === '') next.delete(key);
+      else next.set(key, value);
+    }
+    // Trocar filtro ou dia sempre volta à primeira página da lista.
+    if (!('page' in changes)) next.delete('page');
+    setSearchParams(next);
+  };
+
+  const selectDate = (date: Date) => updateParams({ date: localDateKey(date) });
+  const setPage = (page: number) => updateParams({ page: page > 1 ? String(page) : null });
+
+  // Na visão pendente data e status não filtram nada; removê-los da URL evita
+  // mostrar um filtro que o backend ignora.
+  useEffect(() => {
+    if (!pendingOnly || (!searchParams.has('date') && !searchParams.has('status'))) return;
+    const next = new URLSearchParams(searchParams);
+    next.delete('date');
+    next.delete('status');
+    setSearchParams(next, { replace: true });
+  }, [pendingOnly, searchParams, setSearchParams]);
+
   const usersQuery = useAgendaUsersQuery(assigneeFilterOpen);
   const leadsQuery = useAgendaLeadsQuery(leadFilterOpen, leadSearch || undefined, leadPage);
-  const date = localDateKey(selectedDate);
-  const params = useMemo(
-    () => ({
-      date,
+  const params = useMemo<ListAgendaEventsParams>(() => {
+    const filters = {
       assigned_to: assignedTo,
       lead_id: leadId,
-      status,
       page: dayPage,
       per_page: 10,
-    }),
-    [date, assignedTo, leadId, status, dayPage],
-  );
+    };
+    if (pendingOnly) {
+      // A visão pendente não tem janela: o backend recorta todo o passado.
+      return { ...filters, view: 'pending' };
+    }
+    return { ...filters, date: localDateKey(selectedDate), status };
+  }, [pendingOnly, assignedTo, leadId, status, dayPage, selectedDate]);
   const agendaQuery = useAgendaEventsQuery(params);
   const events = agendaQuery.data?.data ?? [];
   const meta = agendaQuery.data?.meta;
@@ -208,33 +263,11 @@ export function AgendaPage() {
 
   const fullDayLabel = formatFullDay(selectedDate);
 
-  const goToToday = () => {
-    const today = new Date();
-    setWeekStart(startOfWeek(today));
-    const weekday = today.getDay();
-    setSelectedDayIndex(weekday === 0 ? 6 : weekday - 1);
-    setDayPage(1);
-  };
+  const goToToday = () => updateParams({ date: null });
 
-  const goToPreviousDay = () => {
-    setDayPage(1);
-    if (selectedDayIndex === 0) {
-      setWeekStart((current) => addDays(current, -7));
-      setSelectedDayIndex(6);
-      return;
-    }
-    setSelectedDayIndex((index) => index - 1);
-  };
+  const goToPreviousDay = () => selectDate(addDays(selectedDate, -1));
 
-  const goToNextDay = () => {
-    setDayPage(1);
-    if (selectedDayIndex === 6) {
-      setWeekStart((current) => addDays(current, 7));
-      setSelectedDayIndex(0);
-      return;
-    }
-    setSelectedDayIndex((index) => index + 1);
-  };
+  const goToNextDay = () => selectDate(addDays(selectedDate, 1));
 
   const userOptions = (usersQuery.data ?? []).map((user) => ({
     value: String(user.id),
@@ -274,8 +307,12 @@ export function AgendaPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Agenda"
-        title="Agenda de leads"
-        description="Compromissos, remarcações e lembretes da equipe."
+        title={pendingOnly ? 'Compromissos sem desfecho' : 'Agenda de leads'}
+        description={
+          pendingOnly
+            ? 'Compromissos seus que já passaram da hora e continuam como agendados.'
+            : 'Compromissos, remarcações e lembretes da equipe.'
+        }
         actions={
           <ActionButton
             type="button"
@@ -289,124 +326,132 @@ export function AgendaPage() {
         }
       />
 
-      <div className="flex flex-col gap-4 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.06]">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-1">
-            <IconButton
-              size="small"
-              aria-label="Dia anterior"
-              title="Dia anterior"
-              onClick={goToPreviousDay}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </IconButton>
-            <Button size="small" variant="outlined" color="inherit" onClick={goToToday}>
-              Hoje
-            </Button>
-            <IconButton
-              size="small"
-              aria-label="Próximo dia"
-              title="Próximo dia"
-              onClick={goToNextDay}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </IconButton>
-            <span className="ml-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
-              {formatDayHeading(selectedDate)}
-            </span>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              Dia {selectedDayIndex + 1}/7
-            </span>
-            <span className="ml-2 hidden text-xs text-zinc-400 dark:text-zinc-500 sm:inline">
-              {formatWeekRange(weekStart)}
-            </span>
-          </div>
-
-          <div
-            className="flex w-full gap-2 overflow-x-auto pb-1"
-            role="tablist"
-            aria-label="Dias da semana"
+      {pendingOnly && (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-400/20 dark:bg-amber-400/10 dark:text-amber-200">
+          <p>
+            Mostrando apenas eventos vencidos ainda agendados, do mais recente para o mais antigo.
+          </p>
+          <Link
+            to="/agenda"
+            className="shrink-0 font-medium underline underline-offset-2 hover:no-underline"
           >
-            {days.map((day, index) => {
-              const isSelected = index === selectedDayIndex;
-              const isToday = isSameDay(day, new Date());
+            Ver agenda completa
+          </Link>
+        </div>
+      )}
 
-              return (
-                <button
-                  key={localDateKey(day)}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  title={`Buscar eventos de ${formatFullDay(day)}`}
-                  onClick={() => {
-                    setSelectedDayIndex(index);
-                    setDayPage(1);
-                  }}
-                  className={cn(
-                    'flex min-w-[96px] flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors',
-                    isSelected
-                      ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-500/10 dark:text-blue-200'
-                      : 'border-zinc-950/[0.07] bg-white text-zinc-600 hover:bg-zinc-50 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-zinc-300 dark:hover:bg-white/[0.05]',
-                  )}
-                >
-                  <span className="text-xs font-semibold">{formatDayHeading(day)}</span>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
-                    {isToday ? 'hoje' : 'ver eventos'}
-                  </span>
-                </button>
-              );
-            })}
+      <div className="flex flex-col gap-4 border-b border-zinc-950/[0.06] pb-4 dark:border-white/[0.06]">
+        {!pendingOnly && (
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1">
+              <IconButton
+                size="small"
+                aria-label="Dia anterior"
+                title="Dia anterior"
+                onClick={goToPreviousDay}
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </IconButton>
+              <Button size="small" variant="outlined" color="inherit" onClick={goToToday}>
+                Hoje
+              </Button>
+              <IconButton
+                size="small"
+                aria-label="Próximo dia"
+                title="Próximo dia"
+                onClick={goToNextDay}
+              >
+                <ChevronRight className="h-4 w-4" />
+              </IconButton>
+              <span className="ml-2 text-sm font-semibold text-zinc-700 dark:text-zinc-200">
+                {formatDayHeading(selectedDate)}
+              </span>
+              <span className="text-xs text-zinc-500 dark:text-zinc-400">
+                Dia {selectedDayIndex + 1}/7
+              </span>
+              <span className="ml-2 hidden text-xs text-zinc-400 dark:text-zinc-500 sm:inline">
+                {formatWeekRange(weekStart)}
+              </span>
+            </div>
+
+            <div
+              className="flex w-full gap-2 overflow-x-auto pb-1"
+              role="tablist"
+              aria-label="Dias da semana"
+            >
+              {days.map((day, index) => {
+                const isSelected = index === selectedDayIndex;
+                const isToday = isSameDay(day, new Date());
+
+                return (
+                  <button
+                    key={localDateKey(day)}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    title={`Buscar eventos de ${formatFullDay(day)}`}
+                    onClick={() => selectDate(day)}
+                    className={cn(
+                      'flex min-w-[96px] flex-col items-start gap-0.5 rounded-lg border px-3 py-2 text-left transition-colors',
+                      isSelected
+                        ? 'border-blue-300 bg-blue-50 text-blue-800 dark:border-blue-800/60 dark:bg-blue-500/10 dark:text-blue-200'
+                        : 'border-zinc-950/[0.07] bg-white text-zinc-600 hover:bg-zinc-50 dark:border-white/[0.07] dark:bg-white/[0.02] dark:text-zinc-300 dark:hover:bg-white/[0.05]',
+                    )}
+                  >
+                    <span className="text-xs font-semibold">{formatDayHeading(day)}</span>
+                    <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                      {isToday ? 'hoje' : 'ver eventos'}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
+        )}
 
-          <div className="grid w-full gap-3 sm:grid-cols-3">
-            <Autocomplete
-              id="agenda-assignee-filter"
-              ariaLabel="Filtrar por responsável"
-              placeholder="Todos os responsáveis"
-              value={assignedTo === null ? '' : String(assignedTo)}
-              onChange={(value) => {
-                setAssignedTo(value === '' ? null : Number(value));
-                setDayPage(1);
-              }}
-              onOpen={() => setAssigneeFilterOpen(true)}
-              options={userOptions}
-              emptyMessage="Nenhum responsável encontrado"
-              loading={assigneeFilterOpen && usersQuery.isFetching}
-              className="w-full"
-            />
-            <Autocomplete
-              id="agenda-lead-filter"
-              ariaLabel="Filtrar por lead"
-              placeholder="Todos os leads"
-              value={leadId === null ? '' : String(leadId)}
-              onChange={(value) => {
-                if (value === LOAD_MORE_LEADS) {
-                  setLeadPage((page) => page + 1);
-                  return;
-                }
-                setLeadId(value === '' ? null : Number(value));
-                setDayPage(1);
-              }}
-              onOpen={() => setLeadFilterOpen(true)}
-              onSearch={setLeadSearch}
-              options={leadSelectOptions}
-              emptyMessage="Nenhum lead encontrado"
-              loading={leadFilterOpen && leadsQuery.isFetching}
-              className="w-full"
-            />
+        <div className={cn('grid w-full gap-3', pendingOnly ? 'sm:grid-cols-2' : 'sm:grid-cols-3')}>
+          <Autocomplete
+            id="agenda-assignee-filter"
+            ariaLabel="Filtrar por responsável"
+            placeholder={pendingOnly ? 'Meus compromissos' : 'Todos os responsáveis'}
+            value={assignedTo === null ? '' : String(assignedTo)}
+            onChange={(value) => updateParams({ assigned_to: value })}
+            onOpen={() => setAssigneeFilterOpen(true)}
+            options={userOptions}
+            emptyMessage="Nenhum responsável encontrado"
+            loading={assigneeFilterOpen && usersQuery.isFetching}
+            className="w-full"
+          />
+          <Autocomplete
+            id="agenda-lead-filter"
+            ariaLabel="Filtrar por lead"
+            placeholder="Todos os leads"
+            value={leadId === null ? '' : String(leadId)}
+            onChange={(value) => {
+              if (value === LOAD_MORE_LEADS) {
+                setLeadPage((page) => page + 1);
+                return;
+              }
+              updateParams({ lead_id: value });
+            }}
+            onOpen={() => setLeadFilterOpen(true)}
+            onSearch={setLeadSearch}
+            options={leadSelectOptions}
+            emptyMessage="Nenhum lead encontrado"
+            loading={leadFilterOpen && leadsQuery.isFetching}
+            className="w-full"
+          />
+          {!pendingOnly && (
             <Autocomplete
               id="agenda-status-filter"
               ariaLabel="Filtrar por status"
               placeholder="Todos os status"
               value={status ?? ''}
-              onChange={(value) => {
-                setStatus(value === '' ? null : (value as AgendaEventStatus));
-                setDayPage(1);
-              }}
+              onChange={(value) => updateParams({ status: value })}
               options={statusOptions}
               className="w-full"
             />
-          </div>
+          )}
         </div>
       </div>
 
@@ -427,8 +472,12 @@ export function AgendaPage() {
       {agendaQuery.isSuccess && events.length === 0 && (
         <EmptyState
           icon={<CalendarDays className="h-6 w-6" />}
-          title="Nenhum evento neste dia"
-          description="Use a navegação de dias ou crie um novo evento para começar."
+          title={pendingOnly ? 'Nenhum compromisso pendente' : 'Nenhum evento neste dia'}
+          description={
+            pendingOnly
+              ? 'Tudo que já passou tem desfecho registrado.'
+              : 'Use a navegação de dias ou crie um novo evento para começar.'
+          }
           action={
             <ActionButton
               type="button"
@@ -445,10 +494,11 @@ export function AgendaPage() {
         <section className="overflow-hidden rounded-xl border border-zinc-950/[0.07] bg-white dark:border-white/[0.07] dark:bg-[#17171a]">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-950/[0.06] px-5 py-3.5 dark:border-white/[0.06]">
             <h2 className="font-display text-[15px] font-semibold capitalize text-zinc-900 dark:text-zinc-100">
-              {fullDayLabel}
+              {pendingOnly ? 'Pendentes de desfecho' : fullDayLabel}
             </h2>
             <span className="text-xs text-zinc-500 dark:text-zinc-400">
-              {meta?.total ?? 0} {meta?.total === 1 ? 'evento' : 'eventos'} · mais cedo primeiro
+              {meta?.total ?? 0} {meta?.total === 1 ? 'evento' : 'eventos'} ·{' '}
+              {pendingOnly ? 'mais recente primeiro' : 'mais cedo primeiro'}
             </span>
           </div>
 
@@ -487,36 +537,38 @@ export function AgendaPage() {
               total={meta?.total ?? 0}
               from={meta?.from ?? null}
               to={meta?.to ?? null}
-              onPageChange={setDayPage}
-              ariaLabel="Paginação dos eventos do dia"
+              onPageChange={setPage}
+              ariaLabel={pendingOnly ? 'Paginação dos pendentes de desfecho' : 'Paginação dos eventos do dia'}
             />
           </div>
 
-          <div className="grid grid-cols-2 items-center gap-2 border-t border-zinc-950/[0.06] px-5 py-2.5 dark:border-white/[0.06] sm:flex sm:flex-wrap sm:justify-between">
-            <Button
-              size="small"
-              variant="text"
-              color="inherit"
-              className="order-2 w-full sm:order-none sm:w-auto"
-              startIcon={<ChevronLeft className="h-4 w-4" />}
-              onClick={goToPreviousDay}
-            >
-              Dia anterior
-            </Button>
-            <span className="order-1 col-span-2 text-center text-xs text-zinc-500 dark:text-zinc-400 sm:order-none sm:col-span-1 sm:text-left">
-              Dia {selectedDayIndex + 1} de 7 · {formatWeekRange(weekStart)}
-            </span>
-            <Button
-              size="small"
-              variant="text"
-              color="inherit"
-              className="order-3 w-full sm:order-none sm:w-auto"
-              endIcon={<ChevronRight className="h-4 w-4" />}
-              onClick={goToNextDay}
-            >
-              Próximo dia
-            </Button>
-          </div>
+          {!pendingOnly && (
+            <div className="grid grid-cols-2 items-center gap-2 border-t border-zinc-950/[0.06] px-5 py-2.5 dark:border-white/[0.06] sm:flex sm:flex-wrap sm:justify-between">
+              <Button
+                size="small"
+                variant="text"
+                color="inherit"
+                className="order-2 w-full sm:order-none sm:w-auto"
+                startIcon={<ChevronLeft className="h-4 w-4" />}
+                onClick={goToPreviousDay}
+              >
+                Dia anterior
+              </Button>
+              <span className="order-1 col-span-2 text-center text-xs text-zinc-500 dark:text-zinc-400 sm:order-none sm:col-span-1 sm:text-left">
+                Dia {selectedDayIndex + 1} de 7 · {formatWeekRange(weekStart)}
+              </span>
+              <Button
+                size="small"
+                variant="text"
+                color="inherit"
+                className="order-3 w-full sm:order-none sm:w-auto"
+                endIcon={<ChevronRight className="h-4 w-4" />}
+                onClick={goToNextDay}
+              >
+                Próximo dia
+              </Button>
+            </div>
+          )}
         </section>
       )}
 

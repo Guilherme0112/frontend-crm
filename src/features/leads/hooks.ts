@@ -136,6 +136,9 @@ export function useDeleteLeadMutation() {
     onSuccess: (_, id) => {
       queryClient.removeQueries({ queryKey: queryKeys.leads.detail(id) });
       void queryClient.invalidateQueries({ queryKey: ['leads'] });
+      // O cascade lógico remove os agendamentos do lead: sem isso a grade da
+      // agenda (staleTime de 30s) continua mostrando eventos já excluídos.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.agenda.all });
       invalidateAfterLeadChange(queryClient);
     },
   });

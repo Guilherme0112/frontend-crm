@@ -606,7 +606,8 @@ export function LeadDetailPage() {
         onConfirm={() => void handleDelete()}
         isPending={deleteMutation.isPending}
         title="Excluir lead"
-        description={`Deseja excluir permanentemente o lead "${lead.name}"?`}
+        description={`Deseja excluir o lead "${lead.name}"? Esta ação não pode ser desfeita.`}
+        warning="Os agendamentos deste lead e o histórico desses agendamentos também serão excluídos."
         confirmLabel="Excluir"
       />
     </div>

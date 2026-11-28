@@ -88,6 +88,8 @@ export interface CreateUserPayload {
   email: string;
   password: string;
   password_confirmation: string;
+  /** Backend aceita somente `admin|member`; `owner` é criado no cadastro. */
+  role?: Extract<UserRole, 'admin' | 'member'>;
   phone?: string | null;
   is_active?: boolean;
   address?: Address | null;
@@ -98,6 +100,8 @@ export interface UpdateUserPayload {
   email?: string;
   password?: string;
   password_confirmation?: string;
+  /** `owner` não pode ser atribuído nem removido pela API. */
+  role?: Extract<UserRole, 'admin' | 'member'>;
   phone?: string | null;
   is_active?: boolean;
   address?: Address | null;
@@ -915,8 +919,10 @@ export type ListAgendaEventsParams = {
   page?: number;
   per_page?: number;
 } & (
-  | { date: string; from?: never; to?: never }
-  | { from: string; to: string; date?: never }
+  | { date: string; from?: never; to?: never; view?: never }
+  | { from: string; to: string; date?: never; view?: never }
+  /** Sem janela: eventos passados ainda aguardando desfecho. */
+  | { view: 'pending'; date?: never; from?: never; to?: never }
 );
 
 /** `AgendaEventListResource`: `{ data: [...], meta: {...} }`. */

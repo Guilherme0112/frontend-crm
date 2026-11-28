@@ -11,6 +11,12 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import * as api from '@/src/lib/api';
 import { queryKeys } from '@/src/lib/queryKeys';
+import {
+  canManageBilling,
+  canManageCompany,
+  canManageTeam,
+  canViewReports,
+} from '@/src/lib/permissions';
 import type {
   Company,
   LoginPayload,
@@ -26,6 +32,12 @@ interface AuthContextValue {
   company: Company | null;
   isAuthenticated: boolean;
   isHydrating: boolean;
+  /** `true` para owner/admin — espelho de `team|settings|reports` no backend. */
+  isAdmin: boolean;
+  canManageTeam: boolean;
+  canManageCompany: boolean;
+  canViewReports: boolean;
+  canManageBilling: boolean;
   hydrationError: unknown;
   retryHydration: () => void;
   login: (payload: LoginPayload) => Promise<void>;
@@ -117,13 +129,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setSession(fresh);
   }, [queryClient]);
 
+  const user = session?.user ?? meQuery.data?.user ?? null;
+  const role = user?.role;
+
   const value = useMemo<AuthContextValue>(
     () => ({
       token,
-      user: session?.user ?? meQuery.data?.user ?? null,
+      user,
       company: session?.company ?? meQuery.data?.company ?? null,
       isAuthenticated: Boolean(token),
       isHydrating: Boolean(token) && meQuery.isPending && !session,
+      isAdmin: canManageTeam(role),
+      canManageTeam: canManageTeam(role),
+      canManageCompany: canManageCompany(role),
+      canViewReports: canViewReports(role),
+      canManageBilling: canManageBilling(role),
       hydrationError: meQuery.isError ? meQuery.error : null,
       retryHydration: () => {
         void meQuery.refetch();
@@ -136,6 +156,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [
       token,
       session,
+      user,
+      role,
       meQuery,
       handleLogin,
       handleRegister,

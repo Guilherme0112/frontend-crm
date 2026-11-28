@@ -23,7 +23,9 @@ const TYPE_LABEL: Record<string, string> = {
  * **Cinco linhas por lista, como as demais da Visão Geral.** O que passa disso
  * não é escondido: o contador ao lado do título mostra o tamanho real da
  * fila, e o "Ver mais" leva à tela onde ela cabe inteira. Crescer aqui
- * dentro transformaria um resumo em mais uma lista para rolar.
+ * dentro transformaria um resumo em mais uma lista para rolar. Nas duas
+ * listas de agenda o "Ver mais" fica sempre visível: a agenda completa e a
+ * fila de pendências são destinos úteis mesmo quando há poucos itens aqui.
  */
 export function MyDaySections() {
   const query = useMyDayDashboard();
@@ -70,6 +72,7 @@ export function MyDaySections() {
           total={data.day_agenda.total}
           shown={data.day_agenda.items.length}
           moreTo="/agenda"
+          alwaysShowMore
         >
           <ul className="divide-y divide-zinc-950/[0.06] dark:divide-white/[0.06]">
             {data.day_agenda.items.map((event) => (
@@ -86,7 +89,8 @@ export function MyDaySections() {
           empty="Nada pendente de registro."
           total={data.overdue_events.total}
           shown={data.overdue_events.items.length}
-          moreTo="/agenda"
+          moreTo="/agenda?view=pending"
+          alwaysShowMore
           tone={data.overdue_events.total > 0 ? 'warning' : 'neutral'}
         >
           <ul className="divide-y divide-zinc-950/[0.06] dark:divide-white/[0.06]">
@@ -142,6 +146,7 @@ function Section({
   total,
   shown,
   moreTo,
+  alwaysShowMore = false,
   children,
 }: {
   icon: React.ReactNode;
@@ -156,6 +161,8 @@ function Section({
   shown: number;
   /** Para onde o "Ver mais" leva. */
   moreTo: string;
+  /** Mostra o link mesmo sem fila além das linhas visíveis. */
+  alwaysShowMore?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -177,8 +184,8 @@ function Section({
           {total}
         </span>
 
-        {/* Só aparece quando sobrou fila além do que está na tela. */}
-        {shown < total && (
+        {/* Por padrão só aparece quando sobrou fila além do que está na tela. */}
+        {(alwaysShowMore || shown < total) && (
           <Link
             to={moreTo}
             className="ml-auto shrink-0 text-xs font-medium text-blue-600 hover:underline dark:text-blue-400"

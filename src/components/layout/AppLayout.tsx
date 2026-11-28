@@ -26,6 +26,7 @@ import { useAuth } from '@/src/auth/AuthContext';
 import type { UserRole } from '@/src/lib/types';
 import { LogoMark } from '@/src/components/common/LogoMark';
 import { getInitials } from '@/src/lib/format';
+import { canManageCompany, PRIVILEGED_ROLES } from '@/src/lib/permissions';
 import { cn } from '@/src/lib/cn';
 import { useTheme } from '@/src/theme/ThemeContext';
 
@@ -41,7 +42,7 @@ interface NavItem {
    * esconder o link evita que o usuário bata num 403, mas quem protege o dado é
    * o backend. Mudar um aqui exige mudar o outro.
    */
-  roles?: UserRole[];
+  roles?: readonly UserRole[];
 }
 
 
@@ -65,8 +66,8 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
   {
     title: 'Organização',
     items: [
-      { to: '/company', label: 'Empresa', icon: Building2 },
-      { to: '/team', label: 'Equipe', icon: Users },
+      { to: '/company', label: 'Empresa', icon: Building2, roles: PRIVILEGED_ROLES },
+      { to: '/team', label: 'Equipe', icon: Users, roles: PRIVILEGED_ROLES },
     ],
   },
 ];
@@ -119,6 +120,7 @@ export function AppLayout() {
   // Sem papel conhecido, mostra só o que todo mundo pode ver: errar para o
   // lado de esconder é melhor que oferecer um link que devolve 403.
   const role = user?.role;
+  const mayManageCompany = canManageCompany(role);
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter((item) => !item.roles || (role ? item.roles.includes(role) : false)),
@@ -211,7 +213,7 @@ export function AppLayout() {
       </div>
 
       {/* Workspace switcher (mobile only — no desktop, /company já está no nav) */}
-      {!collapsed && (
+      {!collapsed && mayManageCompany && (
         <div className="px-3 py-3 lg:hidden">
           <Link
             to="/company"

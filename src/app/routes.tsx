@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import { ProtectedRoute } from '@/src/auth/ProtectedRoute';
+import { AdminRoute } from '@/src/auth/AdminRoute';
 import { AppLayout } from '@/src/components/layout/AppLayout';
 import { LoginPage } from '@/src/features/auth/LoginPage';
 import { RegisterPage } from '@/src/features/auth/RegisterPage';
@@ -42,7 +43,6 @@ export function AppRoutes() {
           {/* Fundido com a Visão Geral; o redirect mantém link antigo vivo. */}
           <Route path="/meu-dia" element={<Navigate to="/" replace />} />
           <Route path="/disparos/dashboard" element={<DispatchHealthPage />} />
-          <Route path="/team/dashboard" element={<TeamDashboardPage />} />
           <Route path="/dashboards/disparos" element={<Navigate to="/disparos/dashboard" replace />} />
           <Route path="/dashboards/time" element={<Navigate to="/team/dashboard" replace />} />
           <Route path="/crms" element={<CrmsPage />} />
@@ -68,8 +68,12 @@ export function AppRoutes() {
           <Route path="/whatsapp-unofficial-templates" element={<WhatsappUnofficialTemplatesPage />} />
           <Route path="/invoices" element={<InvoicesPage />} />
           <Route path="/billing" element={<BillingPage />} />
-          <Route path="/company" element={<CompanyPage />} />
-          <Route path="/team" element={<TeamPage />} />
+          {/* Painéis administrativos: o backend exige permission:settings/team/reports. */}
+          <Route element={<AdminRoute />}>
+            <Route path="/company" element={<CompanyPage />} />
+            <Route path="/team" element={<TeamPage />} />
+            <Route path="/team/dashboard" element={<TeamDashboardPage />} />
+          </Route>
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
       </Route>

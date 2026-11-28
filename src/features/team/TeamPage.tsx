@@ -1,5 +1,7 @@
 import Switch from '@mui/material/Switch';
 import FormControlLabel from '@mui/material/FormControlLabel';
+import MenuItem from '@mui/material/MenuItem';
+import TextField from '@mui/material/TextField';
 import { useEffect, useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,8 +32,14 @@ import { useToast } from '@/src/components/common/Toast';
 import { cn } from '@/src/lib/cn';
 import { applyServerErrors, getApiErrorMessage } from '@/src/lib/formErrors';
 import { PHONE_MAX_LENGTH, PHONE_REGEX, maskPhone } from '@/src/lib/format';
-import type { User } from '@/src/lib/types';
+import type { User, UserRole } from '@/src/lib/types';
 import { PageHeader } from '@/src/components/layout/PageHeader';
+
+const ROLE_LABEL: Record<UserRole, string> = {
+  owner: 'Proprietário',
+  admin: 'Administrador',
+  member: 'Membro',
+};
 
 const userFormSchema = z
   .object({
@@ -48,6 +56,7 @@ const userFormSchema = z
         message: 'Use o formato +55 (00) 00000-0000',
       }),
     is_active: z.boolean(),
+    role: z.enum(['admin', 'member']),
   })
   .superRefine((data, ctx) => {
     const hasPassword = data.password.length > 0;
@@ -117,6 +126,7 @@ export function TeamPage() {
       password_confirmation: '',
       phone: '',
       is_active: true,
+      role: 'member',
     },
   });
 
@@ -130,6 +140,7 @@ export function TeamPage() {
         password_confirmation: '',
         phone: editingUser.phone ?? '',
         is_active: editingUser.is_active,
+        role: editingUser.role === 'admin' ? 'admin' : 'member',
       });
     } else {
       reset({
@@ -140,6 +151,7 @@ export function TeamPage() {
         password_confirmation: '',
         phone: '',
         is_active: true,
+        role: 'member',
       });
     }
   }, [editingUser, reset]);
@@ -156,6 +168,8 @@ export function TeamPage() {
 
   const onSubmit = async (values: UserFormValues) => {
     const hasPassword = values.password.length > 0;
+    // owner é imutável na API; não enviamos `role` nesse caso (o backend 422).
+    const rolePayload = editingUser?.role === 'owner' ? {} : { role: values.role };
 
     try {
       if (editingUser) {
@@ -172,6 +186,7 @@ export function TeamPage() {
                 }
               : {}),
             is_active: values.is_active,
+            ...rolePayload,
           },
         });
         toast.success('Membro atualizado');
@@ -183,6 +198,7 @@ export function TeamPage() {
           password_confirmation: values.password_confirmation,
           phone: values.phone?.trim() || null,
           is_active: values.is_active,
+          role: values.role,
         });
         toast.success('Membro criado');
       }
@@ -276,12 +292,13 @@ export function TeamPage() {
 
         {users.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[720px] text-left text-sm">
               <thead className="border-b border-zinc-950/[0.07] bg-[#fafaf9] text-xs uppercase tracking-wide text-zinc-500 dark:border-white/[0.07] dark:bg-[#101012] dark:text-zinc-400">
                 <tr>
                   <th className="px-5 py-3 font-medium">Nome</th>
                   <th className="px-5 py-3 font-medium">E-mail</th>
                   <th className="px-5 py-3 font-medium">Telefone</th>
+                  <th className="px-5 py-3 font-medium">Papel</th>
                   <th className="px-5 py-3 font-medium">Status</th>
                   <th className="px-5 py-3 text-right font-medium">Ações</th>
                 </tr>
@@ -298,6 +315,20 @@ export function TeamPage() {
                     <td className="px-5 py-3 text-zinc-600 dark:text-zinc-400">{user.email}</td>
                     <td className="px-5 py-3 text-zinc-600 dark:text-zinc-400">
                       {user.phone ?? '—'}
+                    </td>
+                    <td className="px-5 py-3">
+                      <span
+                        className={cn(
+                          'inline-flex rounded-full px-2 py-0.5 text-xs font-medium',
+                          user.role === 'owner'
+                            ? 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-300'
+                            : user.role === 'admin'
+                              ? 'bg-violet-50 text-violet-700 dark:bg-violet-950/40 dark:text-violet-300'
+                              : 'bg-zinc-100 text-zinc-600 dark:bg-white/[0.06] dark:text-zinc-300',
+                        )}
+                      >
+                        {ROLE_LABEL[user.role ?? 'member']}
+                      </span>
                     </td>
                     <td className="px-5 py-3">
                       <StatusIndicator
@@ -429,7 +460,46 @@ export function TeamPage() {
               </p>
             </div>
 
-            <div className="grid gap-x-5 gap-y-5 sm:grid-cols-2">
+            <div className="max-w-xs">
+              <FormField
+                label="Papel"
+                htmlFor="team-role"
+                error={errors.role?.message}
+                hint="Membros acessam CRM e Agenda; administradores também gerenciam equipe e empresa."
+                floatingLabel={false}
+                dense
+              >
+                {editingUser?.role === 'owner' ? (
+                  <div
+                    id="team-role"
+                    className="flex h-10 items-center rounded-md border border-zinc-200 px-3 text-sm font-medium text-zinc-600 dark:border-white/10 dark:text-zinc-300"
+                  >
+                    Proprietário (não alterável)
+                  </div>
+                ) : (
+                  <Controller
+                    control={control}
+                    name="role"
+                    render={({ field }) => (
+                      <TextField
+                        select
+                        id="team-role"
+                        size="small"
+                        fullWidth
+                        value={field.value}
+                        onChange={field.onChange}
+                        onBlur={field.onBlur}
+                      >
+                        <MenuItem value="member">Membro</MenuItem>
+                        <MenuItem value="admin">Administrador</MenuItem>
+                      </TextField>
+                    )}
+                  />
+                )}
+              </FormField>
+            </div>
+
+            <div className="mt-5 grid gap-x-5 gap-y-5 sm:grid-cols-2">
               <FormField
                 label={editingUser ? 'Nova senha' : 'Senha'}
                 htmlFor="team-pass"

@@ -395,6 +395,7 @@ export function LeadDrawer({ leadId, steps, onClose }: LeadDrawerProps) {
         open={confirmOpen}
         title="Excluir lead"
         description="Esta ação não pode ser desfeita. Deseja continuar?"
+        warning="Os agendamentos deste lead e o histórico desses agendamentos também serão excluídos."
         confirmLabel="Excluir"
         isPending={deleteMutation.isPending}
         onConfirm={() => void onDelete()}
