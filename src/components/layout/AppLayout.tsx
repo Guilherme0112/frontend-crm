@@ -21,6 +21,7 @@ import {
   Monitor,
   Moon,
   Sun,
+  Webhook,
 } from 'lucide-react';
 import { useAuth } from '@/src/auth/AuthContext';
 import type { UserRole } from '@/src/lib/types';
@@ -103,6 +104,7 @@ function getPageTitle(pathname: string): string {
   if (pathname === '/billing') return 'Planos e Assinatura';
   if (pathname === '/invoices') return 'Faturas';
   if (pathname === '/company') return 'Empresa';
+  if (pathname === '/webhooks') return 'Webhooks';
   if (pathname === '/team/dashboard') return 'Dashboard do time';
   if (pathname === '/team') return 'Equipe';
   if (pathname === '/profile') return 'Meu Perfil';
@@ -451,6 +453,17 @@ export function AppLayout() {
                       <User className="h-4 w-4" strokeWidth={1.8} />
                       Meu perfil
                     </Link>
+                    {mayManageCompany && (
+                      <Link
+                        to="/webhooks"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-blue-50 hover:text-blue-800 dark:text-zinc-200 dark:hover:bg-blue-500/10 dark:hover:text-white"
+                      >
+                        <Webhook className="h-4 w-4" strokeWidth={1.8} />
+                        Webhooks
+                      </Link>
+                    )}
                     <button
                       type="button"
                       role="menuitem"
