@@ -16,8 +16,13 @@ interface KanbanBoardProps {
   onSelectLead: (leadId: number) => void;
   onEditStep: (step: Step) => void;
   onDeleteStep: (step: Step) => void;
-  onReorderSteps: (orderedIds: number[]) => void;
+  /** `draggedId` acompanha a nova ordem para a tela saber qual etapa marcar como salvando. */
+  onReorderSteps: (orderedIds: number[], draggedId: number) => void;
   reorderDisabled?: boolean;
+  /** Lead com alteração em voo: o card mostra o load. */
+  savingLeadId?: number | null;
+  /** Etapa com alteração em voo: a coluna mostra o load. */
+  savingStepId?: number | null;
 }
 
 export function KanbanBoard({
@@ -31,6 +36,8 @@ export function KanbanBoard({
   onDeleteStep,
   onReorderSteps,
   reorderDisabled = false,
+  savingLeadId = null,
+  savingStepId = null,
 }: KanbanBoardProps) {
   const [draggingLeadId, setDraggingLeadId] = useState<number | null>(null);
   const [draggingStepId, setDraggingStepId] = useState<number | null>(null);
@@ -85,17 +92,32 @@ export function KanbanBoard({
     setDraggingStepId(null);
     if (draggedId === targetStepId) return;
 
-    const ordered = steps.map((step) => step.id).filter((id) => id !== draggedId);
-    const targetIndex = ordered.indexOf(targetStepId);
-    if (targetIndex === -1) return;
-    ordered.splice(targetIndex, 0, draggedId);
-
-    // Sem mudança real de ordem, não chama o backend
     const currentOrder = steps.map((step) => step.id);
+    const fromIndex = currentOrder.indexOf(draggedId);
+    const toIndex = currentOrder.indexOf(targetStepId);
+
+    if (fromIndex === -1 || toIndex === -1) return;
+
+    /*
+      O índice de destino é lido na ordem ORIGINAL, antes de remover a etapa
+      arrastada — e é só isso que separa esta versão da anterior, que estava
+      errada para a direita.
+
+      Antes, o alvo era procurado na lista já sem o item: arrastar para a
+      direita caía uma posição antes do esperado e, soltando no vizinho
+      imediato, a ordem resultante era idêntica à atual. Aí a guarda de "sem
+      mudança real" abortava e o arrasto simplesmente não fazia nada — era o
+      "às vezes não vai".
+    */
+    const ordered = [...currentOrder];
+    ordered.splice(fromIndex, 1);
+    ordered.splice(toIndex, 0, draggedId);
+
     if (ordered.every((id, i) => id === currentOrder[i])) {
       return;
     }
-    onReorderSteps(ordered);
+
+    onReorderSteps(ordered, draggedId);
   };
 
   return (
@@ -104,6 +126,8 @@ export function KanbanBoard({
         <KanbanColumn
           key={step.id}
           step={step}
+          isSaving={savingStepId === step.id}
+          savingLeadId={savingLeadId}
           draggingLeadId={draggingLeadId}
           draggingStepId={draggingStepId}
           onDragStart={handleDragStart}

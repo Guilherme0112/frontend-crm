@@ -5,6 +5,7 @@ import { RatioValue } from '@/src/components/dashboards/RatioValue';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { Skeleton } from '@/src/components/common/Skeleton';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 import { formatDateTime } from '@/src/lib/format';
 import type { EmailSendHealth, WhatsappChannelHealth } from '@/src/lib/types';
 import { useDispatchHealthDashboard } from './hooks';
@@ -55,6 +56,7 @@ export function DispatchHealthPage() {
         trail={[{ to: "/disparos", label: "Disparos" }]}
         eyebrow="Comunicação"
         title="Saúde dos disparos"
+        titleAfter={<RefreshingBadge show={query.isFetching} />}
         description="Entrega de e-mail e WhatsApp na janela. A fila não entra na taxa de falha."
       />
 

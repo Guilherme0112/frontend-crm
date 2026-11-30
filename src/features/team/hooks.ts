@@ -17,10 +17,17 @@ function asListResult<T>(items: T[]) {
   };
 }
 
-export function useUsersQuery(_page = 1, _perPage = 10) {
+/**
+ * `enabled` existe para quem só precisa da lista depois de uma interação —
+ * o seletor de responsável do relatório a busca quando o usuário abre o campo,
+ * não quando a modal monta. Quem não passa nada continua carregando na hora,
+ * como sempre.
+ */
+export function useUsersQuery(_page = 1, _perPage = 10, enabled = true) {
   const query = useQuery({
     queryKey: queryKeys.users.all,
     queryFn: () => api.listUsers(),
+    enabled,
   });
   return {
     ...query,

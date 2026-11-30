@@ -1,9 +1,12 @@
+import { useState } from 'react';
 import { useParams, Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import Button from '@mui/material/Button';
 import {
   ArrowLeft,
   BarChart3,
   ChevronRight,
+  FileDown,
   Timer,
   UsersRound,
 } from 'lucide-react';
@@ -15,12 +18,14 @@ import { ErrorState } from '@/src/components/common/ErrorState';
 import { formatDate, formatDuration } from '@/src/lib/format';
 import { cn } from '@/src/lib/cn';
 import { MetricHelp } from '@/src/components/dashboards/MetricHelp';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 import { BarRow } from '@/src/components/charts/BarRow';
 import { DeviceBreakdown } from './DeviceBreakdown';
 import { FunnelSections } from '@/src/features/dashboards/FunnelSections';
 import { useAuth } from '@/src/auth/AuthContext';
 import { canViewReports } from '@/src/lib/permissions';
 import { PageHeader } from '@/src/components/layout/PageHeader';
+import { LeadsReportDialog } from '@/src/features/reports/LeadsReportDialog';
 
 function StatCard({
   label,
@@ -60,6 +65,7 @@ export function CrmDashboardPage() {
   const { id } = useParams();
   const crmId = Number(id);
   const { user } = useAuth();
+  const [reportOpen, setReportOpen] = useState(false);
 
   const crmQuery = useCrmQuery(crmId);
   const dashboardQuery = useQuery({
@@ -153,17 +159,44 @@ export function CrmDashboardPage() {
         }
         eyebrow="Relatório de 30 dias"
         title={`${crm.name} — Visão geral`}
+        titleAfter={<RefreshingBadge show={dashboardQuery.isFetching} />}
         description={`Métricas dos últimos ${data.window_days} dias e distribuição atual dos leads por etapa.`}
+        /*
+          Voltar é a trilha à esquerda, não um botão à direita: o degrau do
+          meio já leva ao quadro, e repetir a navegação em `actions` punha duas
+          formas da mesma coisa no mesmo cabeçalho. `actions` fica para o que
+          é ação de verdade.
+        */
         actions={
-          <Link
-            to={`/crms/${crm.id}/board`}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-950/[0.1] bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 sm:w-auto dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.07]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Voltar ao quadro
-          </Link>
+          /* Sem item de menu próprio: a fase 4 dos dashboards tirou o grupo
+             "Análise" inteiro, e o relatório entra de onde a pergunta nasce.
+             Esconder por papel espelha `permission:reports` — quem protege o
+             dado é o backend. */
+          canViewReports(user?.role) ? (
+            <Button
+              type="button"
+              variant="outlined"
+              color="inherit"
+              onClick={() => setReportOpen(true)}
+              startIcon={<FileDown className="h-4 w-4" />}
+              sx={{ width: { xs: '100%', sm: 'auto' } }}
+            >
+              Relatório do período
+            </Button>
+          ) : undefined
         }
       />
+
+      {/* Montado só quando aberto: a prévia dispara a apuração, e pagá-la ao
+          entrar na tela cobraria o custo de quem nunca vai exportar. */}
+      {reportOpen && (
+        <LeadsReportDialog
+          open={reportOpen}
+          onClose={() => setReportOpen(false)}
+          crmId={crm.id}
+          crmName={crm.name}
+        />
+      )}
 
       {/* Stat tiles */}
       <section aria-label="Indicadores dos últimos 30 dias" className="grid gap-4 sm:grid-cols-3">

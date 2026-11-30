@@ -165,8 +165,13 @@ export function useReorderStepsMutation(crmId: number) {
         queryClient.setQueryData(queryKeys.crms.steps(crmId), context.previous);
       }
     },
-    onSettled: () => {
-      void queryClient.invalidateQueries({ queryKey: queryKeys.crms.steps(crmId) });
+    /*
+      `await` para a mutation só encerrar depois que as etapas recarregarem: a
+      reordenação é otimista, e o que o aviso de "salvando" cobre é justamente
+      a janela em que a ordem na tela ainda pode voltar atrás.
+    */
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.crms.steps(crmId) });
     },
   });
 }

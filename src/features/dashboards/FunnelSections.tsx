@@ -7,6 +7,7 @@ import { RatioValue } from '@/src/components/dashboards/RatioValue';
 import { SetupNotice } from '@/src/components/dashboards/SetupNotice';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { Skeleton } from '@/src/components/common/Skeleton';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 import { formatCents } from '@/src/lib/format';
 import type { DashboardMeta, FunnelDashboard } from '@/src/lib/types';
 import { useFunnelDashboard } from './hooks';
@@ -64,11 +65,19 @@ export function FunnelSections({ crmId }: { crmId: number }) {
   }
 
   return (
-    <FunnelBody data={query.data.data} meta={query.data.meta} />
+    <FunnelBody data={query.data.data} meta={query.data.meta} isRefreshing={query.isFetching} />
   );
 }
 
-function FunnelBody({ data, meta }: { data: FunnelDashboard; meta: DashboardMeta }) {
+function FunnelBody({
+  data,
+  meta,
+  isRefreshing,
+}: {
+  data: FunnelDashboard;
+  meta: DashboardMeta;
+  isRefreshing: boolean;
+}) {
   // Denominador comum das barras de motivo: o total de perdas atribuídas.
   const lostReasonTotal = data.lost_reasons.reduce((sum, reason) => sum + reason.count, 0);
 
@@ -100,6 +109,15 @@ function FunnelBody({ data, meta }: { data: FunnelDashboard; meta: DashboardMeta
 
   return (
     <>
+      {/* Sem cabeçalho próprio — o funil é seção de outra tela —, então o
+          aviso fica alinhado à direita, acima dos cartões. Ele só existe
+          enquanto recarrega: não sobra moldura vazia no estado normal. */}
+      {isRefreshing && (
+        <div className="flex justify-end">
+          <RefreshingBadge show />
+        </div>
+      )}
+
       <SetupNotice requirements={meta.setup_required} />
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">

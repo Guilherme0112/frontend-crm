@@ -135,6 +135,15 @@ export function CrmBoardPage() {
     movimento fica pendente até a escolha. Perguntar depois é perguntar para
     quem já virou a página — e é o que deixava o gráfico de motivos vazio.
   */
+  /**
+   * Etapa que está sendo reordenada.
+   *
+   * Não dá para tirar das `variables` da mutation como no lead: elas trazem a
+   * ordem inteira, não quem foi arrastado. Por isso o `draggedId` sobe junto
+   * do callback e é guardado aqui, sempre limpo no `onSettled`.
+   */
+  const [reorderingStepId, setReorderingStepId] = useState<number | null>(null);
+
   const [pendingLoss, setPendingLoss] = useState<{
     leadId: number;
     leadName: string;
@@ -312,8 +321,30 @@ export function CrmBoardPage() {
             onSelectLead={(leadId) => setSelectedLeadId(leadId)}
             onEditStep={openEditStep}
             onDeleteStep={(step) => setDeletingStep(step)}
-            onReorderSteps={(orderedIds) => reorderStepsMutation.mutate(orderedIds)}
+            onReorderSteps={(orderedIds, draggedId) => {
+              setReorderingStepId(draggedId);
+              reorderStepsMutation.mutate(orderedIds, {
+                // Limpo em `onSettled`, que roda depois do `await` da
+                // invalidação: o load acompanha a recarga, não só o POST.
+                onSettled: () => setReorderingStepId(null),
+              });
+            }}
             reorderDisabled={Boolean(stepsQuery.hasNextPage)}
+            /*
+              O lead sai das `variables` da própria mutation, sem estado
+              paralelo: um `useState` aqui teria de ser limpo em `onSettled`,
+              `onError` e no cancelamento do motivo de perda — e o primeiro
+              esquecido deixaria o card girando para sempre.
+            */
+            savingLeadId={
+              moveLeadMutation.isPending ? (moveLeadMutation.variables?.leadId ?? null) : null
+            }
+            // Reordenar e editar mexem na mesma etapa, e para quem olha é a
+            // mesma espera: as duas acendem o load da coluna.
+            savingStepId={
+              reorderingStepId ??
+              (updateStepMutation.isPending ? (updateStepMutation.variables?.stepId ?? null) : null)
+            }
           />
         </div>
       )}

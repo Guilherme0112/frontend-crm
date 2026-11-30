@@ -1150,3 +1150,162 @@ export interface SourceConversion {
   lost: number;
   win_rate: RatioMetric;
 }
+
+// --- Relatório exportável (docs/specs/relatorios) ---
+
+/**
+ * Bloco que **não** entrou no documento, com o motivo.
+ *
+ * O front mostra esta lista **antes** de o usuário exportar: descobrir que o
+ * funil ficou de fora depois de mandar o PDF para o chefe é o pior momento
+ * possível. Bloco ausente sem explicação é lido como "não houve nada no
+ * período".
+ */
+export interface OmittedBlock {
+  block: 'funnel' | 'progression' | 'money' | 'loss_reasons';
+  reason: 'requires_crm_id' | 'setup_required' | 'cohort_not_mature';
+}
+
+export interface ReportMeta extends DashboardMeta {
+  omitted_blocks: OmittedBlock[];
+}
+
+/** Ganho e perdido são fluxo da janela; aberto é estoque, com `as_of`. */
+export interface ReportMoneyBucket {
+  count: number;
+  value_cents: number;
+  with_value: number;
+  as_of?: string;
+}
+
+export interface ReportMoney {
+  won: ReportMoneyBucket;
+  lost: ReportMoneyBucket;
+  open: ReportMoneyBucket & { as_of: string };
+  win_rate: RatioMetric;
+  avg_ticket_cents: number | null;
+  cycle_seconds_median: number | null;
+  cycle_sample_size: number;
+  cycle_approximated: number;
+}
+
+export interface ReportCohortMonth {
+  month: string;
+  entered: number;
+  won: number;
+  lost: number;
+  open: number;
+  win_rate: RatioMetric;
+}
+
+export interface ReportCohort {
+  entered: number;
+  won: number;
+  lost: number;
+  open: number;
+  is_mature: boolean;
+  win_rate: RatioMetric;
+  by_month: ReportCohortMonth[];
+}
+
+export interface ReportChannel {
+  source: string | null;
+  leads: number;
+  with_value: number;
+  value_cents: number;
+}
+
+export interface ReportEntry {
+  total: number;
+  by_entry: { manual: number; public: number; system: number; unknown: number };
+  by_channel: ReportChannel[];
+}
+
+export interface ReportScheduling {
+  cohort: number;
+  with_event: number;
+  without_event: number;
+  rate: RatioMetric;
+  outcome: {
+    completed: number;
+    no_show: number;
+    canceled: number;
+    /** Reunião que passou sem desfecho: dívida de registro, fora de toda taxa. */
+    pending: number;
+    upcoming: number;
+  };
+  show_rate: RatioMetric;
+  reached_step: number | null;
+  reached_step_rate: RatioMetric | null;
+}
+
+export interface ReportLossReason {
+  id: number | null;
+  name: string;
+  count: number;
+  with_value: number;
+  value_cents: number;
+}
+
+export interface ReportOwnerRow {
+  owner_id: number | null;
+  owner_name: string | null;
+  open: number;
+  open_value_cents: number;
+  won: number;
+  lost: number;
+  won_value_cents: number;
+}
+
+export interface ReportQuality {
+  live_leads: number;
+  value: RatioMetric;
+  source: RatioMetric;
+  owner: RatioMetric;
+  without_entry_event: number;
+  won_without_value: number;
+  cycle_approximated: number;
+  /** Ressalvas em texto: as mesmas palavras que o PDF imprime. */
+  warnings: string[];
+}
+
+export interface ReportComparison {
+  current: number;
+  previous: number;
+  delta: number;
+  delta_ratio: number | null;
+  suppressed: boolean;
+}
+
+export interface LeadsReport {
+  company: { name: string; document_number: string | null };
+  filter: {
+    crm_id: number | null;
+    owner_id: number | null;
+    source: string | null;
+    scheduling_step_id: number | null;
+    compare: boolean;
+    crm_name: string | null;
+    owner_name: string | null;
+    scheduling_step_name: string | null;
+  };
+  money: ReportMoney;
+  cohort: ReportCohort;
+  entry: ReportEntry;
+  scheduling: ReportScheduling;
+  loss_reasons: ReportLossReason[];
+  owners: ReportOwnerRow[];
+  funnel: { progression: unknown[] | null; dwell_closed: unknown[] | null } | null;
+  quality: ReportQuality;
+  comparison: Record<string, ReportComparison> | null;
+}
+
+export interface LeadsReportParams {
+  from?: string;
+  to?: string;
+  crm_id?: number;
+  owner_id?: number;
+  source?: string;
+  scheduling_step_id?: number;
+  compare?: boolean;
+}

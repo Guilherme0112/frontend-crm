@@ -3,6 +3,7 @@ import { AlertTriangle, CalendarClock, CheckCircle2, Clock, Inbox } from 'lucide
 import { MetricHelp } from '@/src/components/dashboards/MetricHelp';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { Skeleton } from '@/src/components/common/Skeleton';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 import { formatCents } from '@/src/lib/format';
 import type { MyDayEvent, MyDayLead, StalledBand } from '@/src/lib/types';
 import { useMyDayDashboard } from './hooks';
@@ -53,6 +54,17 @@ export function MyDaySections() {
 
   return (
     <div className="space-y-6">
+      {/*
+        As quatro listas paginam com `placeholderData`: avançar de página
+        mantém a página anterior na tela até a próxima chegar. Sem este aviso,
+        o clique em "próxima" parece não ter feito nada.
+      */}
+      {query.isFetching && (
+        <div className="flex justify-end">
+          <RefreshingBadge show />
+        </div>
+      )}
+
       {/*
         Duas colunas a partir de `lg`, uma só no celular e no tablet.
 

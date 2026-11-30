@@ -17,6 +17,7 @@ import {
 } from '@/src/components/common/StatusBadge';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { MetricHelp } from '@/src/components/dashboards/MetricHelp';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 
 const SOURCE_META: Record<string, { label: string; className: string }> = {
   manual: {
@@ -78,6 +79,7 @@ export function DashboardPage() {
       <PageHeader
         eyebrow="Início"
         title={`Olá, ${user?.name?.split(' ')[0] || 'bem-vindo'}`}
+        titleAfter={<RefreshingBadge show={summaryQuery.isFetching && !isLoading} />}
         description={`Resumo operacional e financeiro de ${company?.name || 'sua empresa'}.`}
         actions={
           <Link

@@ -30,6 +30,10 @@ export const queryKeys = {
     leadSources: ['reports', 'lead-sources'] as const,
     crmsComparison: ['reports', 'crms-comparison'] as const,
     crmDashboard: (crmId: number) => ['crms', crmId, 'dashboard'] as const,
+    // O objeto inteiro de filtros entra na chave: trocar canal ou responsável
+    // muda todos os números, e reaproveitar o cache daria a prévia do filtro
+    // anterior ao lado do botão de exportar.
+    leads: (params: object) => ['reports', 'leads', params] as const,
   },
   crms: {
     all: ['crms'] as const,

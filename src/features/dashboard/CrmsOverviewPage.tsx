@@ -2,6 +2,9 @@ import { useCallback, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Link } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
+import Box from '@mui/material/Box';
+import LinearProgress from '@mui/material/LinearProgress';
+import MuiSkeleton from '@mui/material/Skeleton';
 import {
   BarChart3,
   ChevronRight,
@@ -21,6 +24,7 @@ import { cn } from '@/src/lib/cn';
 import { MetricHelp } from '@/src/components/dashboards/MetricHelp';
 import { DeviceBreakdown } from './DeviceBreakdown';
 import { PageHeader } from '@/src/components/layout/PageHeader';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 
 const STEP_TINTS = [
   'bg-sky-500',
@@ -38,26 +42,39 @@ function StatTile({
   icon: Icon,
   tint,
   help,
+  isLoading = false,
 }: {
   label: string;
   value: string;
   icon: typeof BarChart3;
   tint: string;
   help: React.ReactNode;
+  /** Buscando o número. Vira esqueleto, não travessão. */
+  isLoading?: boolean;
 }) {
   return (
     <div className="flex items-center gap-3 rounded-2xl border border-zinc-950/[0.07] bg-white p-4 shadow-sm dark:border-white/[0.07] dark:bg-[#17171a]">
       <span className={cn('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ring-1 ring-inset', tint)}>
         <Icon className="h-5 w-5" strokeWidth={1.8} />
       </span>
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:text-zinc-500">
           <span className="min-w-0 truncate">{label}</span>
           <MetricHelp label={label}>{help}</MetricHelp>
         </p>
-        <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
-          {value}
-        </p>
+        {/*
+          Enquanto busca, esqueleto no lugar do número — e não o travessão que
+          estava aqui. "—" é o símbolo de "não há dado", então ele dizia a
+          coisa errada justamente no momento em que o dado estava a caminho:
+          quem abria a tela via quatro cartões aparentemente vazios.
+        */}
+        {isLoading ? (
+          <MuiSkeleton variant="rounded" width="60%" height={24} sx={{ mt: 1 }} />
+        ) : (
+          <p className="mt-1 font-mono text-xl font-semibold tabular-nums text-zinc-950 dark:text-zinc-50">
+            {value}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -191,6 +208,15 @@ export function CrmsOverviewPage() {
   const comparison = comparisonQuery.data;
   const sources = sourcesQuery.data;
 
+  /*
+    Duas consultas independentes alimentam a tela, e cada bloco tem o próprio
+    esqueleto na primeira carga. Na recarga basta uma delas em voo para parte
+    dos números estar desatualizada — daí um aviso só, no título.
+  */
+  const isRefreshing =
+    (comparisonQuery.isFetching && !comparisonQuery.isPending) ||
+    (sourcesQuery.isFetching && !sourcesQuery.isPending);
+
   const rows = comparison?.rows ?? [];
   const activeCrms = rows.filter((r) => r.leads_last_30_days > 0).length;
   const maxConsolidated = Math.max(1, ...(comparison?.sources_last_30_days ?? []).map((s) => s.leads));
@@ -203,8 +229,34 @@ export function CrmsOverviewPage() {
         trail={[{ to: '/crms', label: 'Todos os CRMs' }, { label: 'Dashboard geral' }]}
         eyebrow="Visão geral · 30 dias"
         title="Todos os CRMs — número de verdade, lado a lado"
-        description={`Consolidando ${rows.length} ${rows.length === 1 ? 'CRM' : 'CRMs'}: volume de leads, movimentação, funil distribuído e de onde cada um vem.`}
+        titleAfter={<RefreshingBadge show={isRefreshing} />}
+        /*
+          Sem a contagem enquanto busca: `rows` nasce vazio, e o texto afirmava
+          "Consolidando 0 CRMs" antes de a resposta chegar — a mesma mentira
+          dos travessões nos cartões, só que em frase.
+        */
+        description={
+          comparisonQuery.isPending
+            ? 'Volume de leads, movimentação, funil distribuído e de onde cada um vem.'
+            : `Consolidando ${rows.length} ${rows.length === 1 ? 'CRM' : 'CRMs'}: volume de leads, movimentação, funil distribuído e de onde cada um vem.`
+        }
       />
+
+      {/*
+        Barra do MUI no topo do conteúdo: esta tela não tem esqueleto de página
+        inteira — cada bloco carrega o seu, e os cartões do topo ficam em "—"
+        até o número chegar. Um traço parado não diz se está carregando ou se
+        não há dado; a barra diz.
+
+        Vale para as duas consultas (comparativo e origens) e para as duas
+        esperas, primeira carga e recarga. A caixa de 3px fica reservada mesmo
+        parada: montar e desmontar empurraria a tela a cada revalidação.
+      */}
+      <Box sx={{ height: 3, mt: -3 }}>
+        {(comparisonQuery.isFetching || sourcesQuery.isFetching) && (
+          <LinearProgress sx={{ height: 3, borderRadius: 1 }} />
+        )}
+      </Box>
 
       {/* Stat tiles */}
       <section aria-label="Resumo consolidado" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -212,6 +264,7 @@ export function CrmsOverviewPage() {
           {
             label: 'Leads (30 dias)',
             value: comparison ? String(comparison.totals.leads_last_30_days) : '—',
+            isLoading: comparisonQuery.isPending,
             icon: UsersRound,
             tint: 'bg-blue-50 text-blue-600 ring-blue-600/15 dark:bg-blue-950/50 dark:text-blue-400 dark:ring-blue-400/15',
             help: 'Leads criados nos últimos 30 dias somando todos os pipelines. É volume de entrada, não resultado — nada aqui diz o que foi ganho.',
@@ -219,20 +272,23 @@ export function CrmsOverviewPage() {
           {
             label: 'Movimentos (30 dias)',
             value: comparison ? String(comparison.totals.step_changes_last_30_days) : '—',
+            isLoading: comparisonQuery.isPending,
             icon: MoveHorizontal,
             tint: 'bg-violet-50 text-violet-600 ring-violet-600/15 dark:bg-violet-950/50 dark:text-violet-400 dark:ring-violet-400/15',
             help: 'Quantas vezes um lead trocou de etapa nos últimos 30 dias, em todos os pipelines. Mede movimento, não progresso: voltar um lead para trás também conta.',
           },
           {
             label: 'CRMs com movimento',
-            value: comparisonQuery.isPending ? '—' : String(activeCrms),
+            value: String(activeCrms),
+            isLoading: comparisonQuery.isPending,
             icon: BarChart3,
             tint: 'bg-emerald-50 text-emerald-600 ring-emerald-600/15 dark:bg-emerald-950/50 dark:text-emerald-400 dark:ring-emerald-400/15',
             help: 'Quantos pipelines tiveram pelo menos uma movimentação no período. Pipeline parado aqui costuma ser pipeline abandonado — ou que alguém usa fora do sistema.',
           },
           {
             label: 'Leads com atribuição',
-            value: sourcesQuery.isPending ? '—' : String(sources?.total_attributed_leads ?? 0),
+            value: String(sources?.total_attributed_leads ?? 0),
+            isLoading: sourcesQuery.isPending,
             icon: MapPin,
             tint: 'bg-amber-50 text-amber-600 ring-amber-600/15 dark:bg-amber-950/50 dark:text-amber-400 dark:ring-amber-400/15',
             help: 'Leads que chegaram com origem registrada (utm_source), de toda a empresa. Compare com o total de leads: a diferença é quanto da captação você não consegue atribuir a canal nenhum.',
@@ -451,9 +507,14 @@ export function CrmsOverviewPage() {
               consegue atribuir.
             </MetricHelp>
           </div>
-          <span className="font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
-            {sourcesQuery.isPending ? '…' : `${sources?.total_attributed_leads ?? 0} com atribuição`}
-          </span>
+          {/* Mesmo motivo do cartão: reticências parecem texto, não espera. */}
+          {sourcesQuery.isPending ? (
+            <MuiSkeleton variant="rounded" width={110} height={14} />
+          ) : (
+            <span className="font-mono text-[11px] tabular-nums text-zinc-400 dark:text-zinc-500">
+              {`${sources?.total_attributed_leads ?? 0} com atribuição`}
+            </span>
+          )}
         </div>
 
         {sourcesQuery.isPending ? (

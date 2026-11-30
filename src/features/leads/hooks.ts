@@ -166,9 +166,22 @@ export function useMoveLeadStepMutation() {
     onError: (error) => {
       toast.error('Não foi possível mover o lead', getApiErrorMessage(error));
     },
-    onSettled: (_data, _error, { leadId }) => {
-      void queryClient.invalidateQueries({ queryKey: ['leads'] });
-      void queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(leadId) });
+    /*
+      O `await` aqui é o que mantém `isPending` verdadeiro até as colunas
+      recarregarem — o React Query só dá a mutation por encerrada depois que a
+      promise devolvida por `onSettled` resolve.
+
+      Sem isso, mover lead não tem atualização otimista e `isPending` acabaria
+      no fim do POST, antes de o card trocar de coluna: o indicador de
+      "movendo" sumiria com o quadro ainda mostrando o estado antigo, que é
+      justamente o instante em que o usuário arrasta de novo.
+    */
+    onSettled: async (_data, _error, { leadId }) => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['leads'] }),
+        queryClient.invalidateQueries({ queryKey: queryKeys.leads.detail(leadId) }),
+      ]);
+
       invalidateAfterLeadChange(queryClient);
     },
   });

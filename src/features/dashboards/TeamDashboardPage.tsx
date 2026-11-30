@@ -6,6 +6,7 @@ import { SetupNotice } from '@/src/components/dashboards/SetupNotice';
 import { EmptyState } from '@/src/components/common/EmptyState';
 import { ErrorState } from '@/src/components/common/ErrorState';
 import { Skeleton } from '@/src/components/common/Skeleton';
+import { RefreshingBadge } from '@/src/components/dashboards/RefreshingBadge';
 import { formatCents } from '@/src/lib/format';
 import type { TeamActivityRow, TeamPortfolioRow } from '@/src/lib/types';
 import { useTeamDashboard } from './hooks';
@@ -53,6 +54,7 @@ export function TeamDashboardPage() {
         trail={[{ to: "/team", label: "Equipe" }]}
         eyebrow="Configurações"
         title="Time"
+        titleAfter={<RefreshingBadge show={query.isFetching} />}
         description="Carteira e resultado de um lado; atividade registrada do outro."
       />
 

@@ -110,15 +110,9 @@ export function CrmAuditPage() {
         eyebrow="Histórico de mudanças"
         title="Auditoria de mudanças"
         description="Toda vez que um lead troca de etapa — quem moveu, de onde para onde e quando. Dados por empresa e por CRM."
-        actions={
-          <Link
-            to={`/crms/${crm.id}/board`}
-            className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg border border-zinc-950/[0.1] bg-white px-3.5 py-2 text-sm font-medium text-zinc-700 shadow-sm transition-colors hover:bg-zinc-50 sm:w-auto dark:border-white/[0.1] dark:bg-white/[0.04] dark:text-zinc-300 dark:hover:bg-white/[0.07]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            Voltar ao quadro
-          </Link>
-        }
+        /* Voltar é a trilha à esquerda: o degrau do meio já leva ao quadro, e
+           um botão repetindo isso à direita punha duas formas da mesma coisa
+           no mesmo cabeçalho. */
       />
 
       {/* Table */}

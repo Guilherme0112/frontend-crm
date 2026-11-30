@@ -51,6 +51,10 @@ interface KanbanColumnProps {
   onStepDrop: (draggedId: number, targetStepId: number) => void;
   /** true enquanto ainda há páginas de etapas a carregar — reorder exige lista completa */
   reorderDisabled?: boolean;
+  /** Esta etapa tem alteração em voo (reordenação ou edição). */
+  isSaving?: boolean;
+  /** Lead com alteração em voo; se estiver nesta coluna, o card mostra o load. */
+  savingLeadId?: number | null;
 }
 
 export function KanbanColumn({
@@ -66,6 +70,8 @@ export function KanbanColumn({
   onStepGripDragStart,
   onStepDrop,
   reorderDisabled = false,
+  isSaving = false,
+  savingLeadId = null,
 }: KanbanColumnProps) {
   const [isDragOver, setIsDragOver] = useState(false);
   /** Índice do gap onde o composer de novo lead está aberto (0..leads.length) */
@@ -269,8 +275,18 @@ export function KanbanColumn({
       {/* Column Header */}
       <div className="flex items-start justify-between gap-2 border-b border-zinc-950/[0.07] px-3.5 py-3 dark:border-white/[0.07]">
         <div className="min-w-0">
-          <h3 className="truncate font-display text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
-            {step.name}
+          <h3 className="flex items-center gap-1.5 truncate font-display text-[13px] font-semibold tracking-tight text-zinc-900 dark:text-zinc-100">
+            <span className="min-w-0 truncate">{step.name}</span>
+            {/* O load fica na própria etapa alterada, ao lado do nome: é o
+                elemento que o usuário acabou de mexer, e é nele que ele
+                procura a resposta. */}
+            {isSaving && (
+              <Loader2
+                role="status"
+                aria-label={`Salvando ${step.name}`}
+                className="h-3.5 w-3.5 shrink-0 animate-spin text-blue-600 dark:text-blue-400"
+              />
+            )}
           </h3>
           {step.description && (
             <p className="mt-0.5 truncate text-xs text-zinc-500 dark:text-zinc-400">
@@ -345,6 +361,7 @@ export function KanbanColumn({
             <KanbanCard
               lead={lead}
               isDragging={draggingLeadId === lead.id}
+              isSaving={savingLeadId === lead.id}
               onDragStart={onDragStart}
               onDragEnd={onDragEnd}
               onSelect={onSelectLead}
