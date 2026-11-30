@@ -195,3 +195,86 @@
 .tabular-nums {
   font-variant-numeric: tabular-nums;
 }
+
+/*
+  Fogos de negócio ganho no Kanban.
+  Ver `src/components/feedback/LeadWonCelebration.tsx`.
+
+  Em CSS, e não com a lib `motion` que está no `package.json`: ela hoje não é
+  importada em lugar nenhum do `src/`, e puxar ~40 kB para o bundle por causa
+  de uma animação decorativa não se paga. Partícula aqui é um `<span>` com
+  variáveis CSS de ângulo e distância.
+*/
+
+/* Faísca: sai do centro do estouro e cai um pouco no fim, como fogo de verdade. */
+@keyframes lead-spark {
+  0% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--spark-x), calc(var(--spark-y) + 28px)) scale(0.3);
+  }
+}
+
+/* Clarão do estouro, por baixo das faíscas. */
+@keyframes lead-burst {
+  0% {
+    opacity: 0.85;
+    transform: scale(0.2);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(2.6);
+  }
+}
+
+/* Entrada e saída do rótulo. */
+@keyframes lead-outcome-label {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.96);
+  }
+  15%,
+  70% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.98);
+  }
+}
+
+.lead-spark {
+  animation: lead-spark var(--spark-duration) cubic-bezier(0.15, 0.6, 0.4, 1) var(--spark-delay) both;
+}
+
+.lead-burst {
+  animation: lead-burst 620ms ease-out var(--spark-delay) both;
+}
+
+.lead-outcome-label {
+  animation: lead-outcome-label 1600ms ease-out both;
+}
+
+/*
+  Com movimento reduzido, nada se move: o rótulo aparece parado e o componente
+  não desenha partícula nenhuma (ver o `useReducedMotion` do componente). O
+  reforço aqui existe para o caso de a preferência mudar com a animação no ar.
+*/
+@media (prefers-reduced-motion: reduce) {
+  .lead-spark,
+  .lead-burst {
+    animation: none;
+    opacity: 0;
+  }
+
+  .lead-outcome-label {
+    animation: none;
+  }
+}

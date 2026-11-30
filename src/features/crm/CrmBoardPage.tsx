@@ -1,7 +1,7 @@
 import { TextInput } from '@/src/components/common/TextInput';
 import ActionButton from '@/src/components/common/Button';
 import { ModalActions } from '@/src/components/common/ModalActions';
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -30,6 +30,7 @@ import type { Step } from '@/src/lib/types';
 import { Autocomplete, type AutocompleteOption } from '@/src/components/common/Autocomplete';
 import { PageHeader } from '@/src/components/layout/PageHeader';
 import { LostReasonPrompt } from '@/src/features/lost-reasons/LostReasonPrompt';
+import { LeadWonCelebration } from '@/src/components/feedback/LeadWonCelebration';
 
 const stepSchema = z.object({
   name: z.string().trim().min(2, 'Informe o nome da etapa'),
@@ -130,11 +131,6 @@ export function CrmBoardPage() {
     }
   };
 
-  /*
-    Mover para uma etapa de perda abre o seletor de motivo antes de concluir; o
-    movimento fica pendente até a escolha. Perguntar depois é perguntar para
-    quem já virou a página — e é o que deixava o gráfico de motivos vazio.
-  */
   /**
    * Etapa que está sendo reordenada.
    *
@@ -144,6 +140,33 @@ export function CrmBoardPage() {
    */
   const [reorderingStepId, setReorderingStepId] = useState<number | null>(null);
 
+  /**
+   * Negócio ganho a comemorar, assim que o servidor confirma.
+   *
+   * Só o ganho tem animação: a de perda existiu e foi removida — perder
+   * negócio já é ruim sem o software comentar.
+   *
+   * O `leadName` vem do arrasto, não do cache: o card já trocou de coluna
+   * quando a animação aparece, e buscar o nome depois daria `undefined`
+   * justamente no caso que importa.
+   *
+   * O `id` serve de `key`. Sem ele, dois ganhos seguidos só trocariam as props
+   * do mesmo componente montado: as partículas ficariam as da primeira vez e
+   * as animações CSS não recomeçariam — o segundo lead não ganharia fogos.
+   */
+  const celebrationId = useRef(0);
+  const [celebration, setCelebration] = useState<{ id: number; leadName?: string } | null>(null);
+
+  const celebrate = (leadName?: string) => {
+    celebrationId.current += 1;
+    setCelebration({ id: celebrationId.current, leadName });
+  };
+
+  /*
+    Mover para uma etapa de perda abre o seletor de motivo antes de concluir; o
+    movimento fica pendente até a escolha. Perguntar depois é perguntar para
+    quem já virou a página — e é o que deixava o gráfico de motivos vazio.
+  */
   const [pendingLoss, setPendingLoss] = useState<{
     leadId: number;
     leadName: string;
@@ -173,12 +196,23 @@ export function CrmBoardPage() {
       return;
     }
 
-    moveLeadMutation.mutate({
-      leadId,
-      stepId: targetStepId,
-      previousId: options.previousId,
-      nextId: options.nextId,
-    });
+    moveLeadMutation.mutate(
+      {
+        leadId,
+        stepId: targetStepId,
+        previousId: options.previousId,
+        nextId: options.nextId,
+      },
+      {
+        // `onSuccess`, não `onSettled`: comemorar um movimento que o servidor
+        // recusou seria pior que não comemorar nada.
+        onSuccess: () => {
+          if (target?.kind === 'won') {
+            celebrate(options.leadName);
+          }
+        },
+      },
+    );
   };
 
   const confirmLoss = (lostReasonId: number) => {
@@ -194,6 +228,7 @@ export function CrmBoardPage() {
         nextId: pendingLoss.nextId,
         lostReasonId,
       },
+      // Sem animação na perda: o movimento acontece e o quadro atualiza, só.
       { onSettled: () => setPendingLoss(null) },
     );
   };
@@ -347,6 +382,15 @@ export function CrmBoardPage() {
             }
           />
         </div>
+      )}
+
+      {/* Some sozinha depois de ~1,7s; não há botão de fechar de propósito. */}
+      {celebration && (
+        <LeadWonCelebration
+          key={celebration.id}
+          leadName={celebration.leadName}
+          onDone={() => setCelebration(null)}
+        />
       )}
 
       {/* Step Create/Edit Modal */}
