@@ -18,6 +18,7 @@ import { useAllStepsQuery, useCrmsInfiniteQuery } from '@/src/features/crm/hooks
 import { useLeadsPaginatedQuery } from '@/src/features/leads/hooks';
 import { useDebouncedValue } from '@/src/lib/useDebouncedValue';
 import { maskPhone } from '@/src/lib/format';
+import { getApiErrorMessage } from '@/src/lib/formErrors';
 import {
   useGroupLeadIdsQuery,
   useGroupLeadsPaginatedQuery,
@@ -158,7 +159,7 @@ export function GroupPage() {
       setAddModalOpen(false);
       setAddSelectedIds(new Set());
     } catch (err) {
-      toast.error('Erro ao adicionar leads', err instanceof Error ? err.message : undefined);
+      toast.error('Erro ao adicionar leads', getApiErrorMessage(err));
     }
   };
 
@@ -170,7 +171,7 @@ export function GroupPage() {
       toast.success(`${removeTarget.name} removido do grupo.`);
       setRemoveTarget(null);
     } catch (err) {
-      toast.error('Erro ao remover lead', err instanceof Error ? err.message : undefined);
+      toast.error('Erro ao remover lead', getApiErrorMessage(err));
     }
   };
 
@@ -217,7 +218,7 @@ export function GroupPage() {
         setSendModalOpen(false);
       } catch (err: any) {
         if (err?.response?.status === 403) { setSendingBasicForbidden(true); toast.info('Disparo disponível a partir do plano Support.'); return; }
-        toast.error('Erro ao enfileirar disparo de e-mail', err instanceof Error ? err.message : undefined);
+        toast.error('Erro ao enfileirar disparo de e-mail', getApiErrorMessage(err));
       }
       return;
     }
@@ -237,7 +238,7 @@ export function GroupPage() {
       setSendModalOpen(false);
     } catch (err: any) {
       if (err?.response?.status === 403) { setSendingBasicForbidden(true); toast.info('Disparo disponível a partir do plano Support.'); return; }
-      toast.error('Erro ao enfileirar disparo de WhatsApp', err instanceof Error ? err.message : undefined);
+      toast.error('Erro ao enfileirar disparo de WhatsApp', getApiErrorMessage(err));
     }
   };
 
@@ -364,7 +365,7 @@ export function GroupPage() {
                 <tr className="border-b border-zinc-950/[0.06] bg-zinc-50/70 text-xs font-medium text-zinc-500 dark:border-white/[0.06] dark:bg-white/[0.02] dark:text-zinc-400">
                   <th className="px-5 py-3 font-medium">Lead</th>
                   <th className="px-5 py-3 font-medium">Telefone</th>
-                  <th className="px-5 py-3 font-medium">CRM / Etapa</th>
+                  <th className="px-5 py-3 font-medium">Pipeline / Etapa</th>
                   <th className="px-5 py-3 text-right font-medium">Ações</th>
                 </tr>
               </thead>
@@ -418,7 +419,7 @@ export function GroupPage() {
         open={addModalOpen}
         onClose={() => setAddModalOpen(false)}
         title="Adicionar leads ao grupo"
-        description="Filtre por CRM/etapa, selecione os leads e adicione ao grupo."
+        description="Filtre por pipeline/etapa, selecione os leads e adicione ao grupo."
         size="lg"
       >
         <div className="space-y-4">
@@ -433,8 +434,8 @@ export function GroupPage() {
             <Autocomplete
               value={addCrmFilter === 'all' ? '' : String(addCrmFilter)}
               onChange={(value) => { setAddCrmFilter(value === '' ? 'all' : Number(value)); setAddStageFilter('all'); }}
-              ariaLabel="Filtrar por CRM"
-              emptyLabel="Todos os CRMs"
+              ariaLabel="Filtrar por pipeline"
+              emptyLabel="Todos os Pipelines"
               options={crms.map((crm) => ({ value: String(crm.id), label: crm.name }))}
               onOpen={() => setAddCrmOpen(true)}
               loading={addCrmsQuery.isFetching && addCrmOpen}
@@ -458,7 +459,7 @@ export function GroupPage() {
           <div className="max-h-[420px] overflow-auto rounded-xl border border-zinc-950/[0.08] dark:border-white/[0.08]">
             {!addLeadsEnabled ? (
               <p className="px-4 py-10 text-center text-sm text-zinc-500 dark:text-zinc-400">
-                Selecione um CRM ou uma etapa para buscar leads.
+                Selecione um pipeline ou uma etapa para buscar leads.
               </p>
             ) : addLeadsQuery.isPending ? (
               <div className="space-y-2 p-4">

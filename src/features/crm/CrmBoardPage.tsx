@@ -254,10 +254,10 @@ export function CrmBoardPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Voltar para CRMs</span>
+          <span>Voltar para Pipelines</span>
         </Link>
         <ErrorState
-          title="CRM não encontrado"
+          title="Pipeline não encontrado"
           error={crmQuery.error}
           onRetry={() => void crmQuery.refetch()}
         />
@@ -281,7 +281,7 @@ export function CrmBoardPage() {
     <div className="space-y-6">
       {/* Header & Controls */}
       <PageHeader
-        trail={[{ to: '/crms', label: 'Todos os CRMs' }]}
+        trail={[{ to: '/crms', label: 'Todos os Pipelines' }]}
         icon={
           <span
             className="h-3.5 w-3.5 rounded-sm border border-black/10"

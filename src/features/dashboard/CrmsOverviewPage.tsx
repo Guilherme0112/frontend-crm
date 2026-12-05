@@ -226,9 +226,9 @@ export function CrmsOverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader
-        trail={[{ to: '/crms', label: 'Todos os CRMs' }, { label: 'Dashboard geral' }]}
+        trail={[{ to: '/crms', label: 'Todos os Pipelines' }, { label: 'Dashboard geral' }]}
         eyebrow="Visão geral · 30 dias"
-        title="Todos os CRMs — número de verdade, lado a lado"
+        title="Todos os Pipelines — número de verdade, lado a lado"
         titleAfter={<RefreshingBadge show={isRefreshing} />}
         /*
           Sem a contagem enquanto busca: `rows` nasce vazio, e o texto afirmava
@@ -238,7 +238,7 @@ export function CrmsOverviewPage() {
         description={
           comparisonQuery.isPending
             ? 'Volume de leads, movimentação, funil distribuído e de onde cada um vem.'
-            : `Consolidando ${rows.length} ${rows.length === 1 ? 'CRM' : 'CRMs'}: volume de leads, movimentação, funil distribuído e de onde cada um vem.`
+            : `Consolidando ${rows.length} ${rows.length === 1 ? 'pipeline' : 'pipelines'}: volume de leads, movimentação, funil distribuído e de onde cada um vem.`
         }
       />
 
@@ -278,7 +278,7 @@ export function CrmsOverviewPage() {
             help: 'Quantas vezes um lead trocou de etapa nos últimos 30 dias, em todos os pipelines. Mede movimento, não progresso: voltar um lead para trás também conta.',
           },
           {
-            label: 'CRMs com movimento',
+            label: 'Pipelines com movimento',
             value: String(activeCrms),
             isLoading: comparisonQuery.isPending,
             icon: BarChart3,
@@ -314,11 +314,11 @@ export function CrmsOverviewPage() {
         >
           <div className="flex items-center gap-2">
             <h2 id="consolidated-sources-title" className="font-display text-[13px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-200">
-              Fontes consolidadas (todos os CRMs · 30 dias)
+              Fontes consolidadas (todos os Pipelines · 30 dias)
             </h2>
-            <MetricHelp label="Fontes consolidadas (todos os CRMs · 30 dias)">
+            <MetricHelp label="Fontes consolidadas (todos os Pipelines · 30 dias)">
               De onde vieram os leads criados nos últimos 30 dias, somando todos os
-              pipelines. Usa a mesma regra do gráfico por CRM: lead sem utm_source cai em
+              pipelines. Usa a mesma regra do gráfico por pipeline: lead sem utm_source cai em
               "(não informado)" em vez de sumir da conta.
             </MetricHelp>
           </div>
@@ -351,7 +351,7 @@ export function CrmsOverviewPage() {
         <DeviceBreakdown
           rows={comparison.devices_last_30_days}
           windowDays={comparison.window_days}
-          title="Leads por dispositivo (todos os CRMs)"
+          title="Leads por dispositivo (todos os Pipelines)"
         />
       )}
 
@@ -363,9 +363,9 @@ export function CrmsOverviewPage() {
         <div className="border-b border-zinc-950/[0.06] px-5 py-3.5 dark:border-white/[0.06]">
           <div className="flex items-center gap-2">
             <h2 id="crms-comparison-title" className="font-display text-[13px] font-semibold tracking-tight text-zinc-700 dark:text-zinc-200">
-              Comparativo por CRM
+              Comparativo por Pipeline
             </h2>
-            <MetricHelp label="Comparativo por CRM">
+            <MetricHelp label="Comparativo por Pipeline">
               Os mesmos números lado a lado, por pipeline. Serve para achar o que está fora
               da curva — um pipeline com muita entrada e pouco movimento, por exemplo. Não
               compare valores absolutos entre pipelines de tamanhos diferentes sem olhar o
@@ -384,8 +384,8 @@ export function CrmsOverviewPage() {
           <div className="p-5">
             <EmptyState
               icon={<Inbox className="h-5 w-5" />}
-              title="Nenhum CRM criado"
-              description="Crie seus CRMs para ver a comparação aqui."
+              title="Nenhum pipeline criado"
+              description="Crie seus pipelines para ver a comparação aqui."
             />
           </div>
         ) : (
@@ -393,7 +393,7 @@ export function CrmsOverviewPage() {
             <table className="w-full border-collapse text-left text-[13px]">
               <thead>
                 <tr className="border-b border-zinc-950/[0.06] text-[10px] font-semibold uppercase tracking-[0.14em] text-zinc-400 dark:border-white/[0.06] dark:text-zinc-500">
-                  <th className="whitespace-nowrap px-5 py-3">CRM</th>
+                  <th className="whitespace-nowrap px-5 py-3">Pipeline</th>
                   <th className="whitespace-nowrap px-5 py-3 text-right">Leads totais</th>
                   <th className="whitespace-nowrap px-5 py-3 text-right">Leads 30d</th>
                   {/* w-full: esta coluna absorve a folga da tabela */}
@@ -468,7 +468,7 @@ export function CrmsOverviewPage() {
                 <tfoot>
                   <tr className="border-t border-zinc-950/[0.07] bg-zinc-50 text-[13px] font-semibold dark:border-white/[0.07] dark:bg-white/[0.03]">
                     <td className="whitespace-nowrap px-5 py-3 text-[10px] uppercase tracking-[0.14em] text-zinc-500 dark:text-zinc-400">
-                      Total · {rows.length} {rows.length === 1 ? 'CRM' : 'CRMs'}
+                      Total · {rows.length} {rows.length === 1 ? 'pipeline' : 'pipelines'}
                     </td>
                     <td className="px-5 py-3 text-right font-mono text-zinc-400 dark:text-zinc-500">—</td>
                     <td className="whitespace-nowrap px-5 py-3 text-right font-mono tabular-nums text-zinc-900 dark:text-zinc-100">

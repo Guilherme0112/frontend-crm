@@ -48,7 +48,7 @@ const FIELD_RULES_COPY = FIELD_RULES.map(
 
 const RESPONSES_EXAMPLE = `204 No Content        Lead capturado (resposta sem corpo)
 422 Unprocessable     Campo inválido: { "message": "...", "errors": { "email": ["..."] } }
-                      Também ocorre se o CRM não tiver etapa de destino configurada
+                      Também ocorre se o pipeline não tiver etapa de destino configurada
 429 Too Many Requests Limite de 30 envios por minuto excedido`;
 
 const ATTRIBUTION_SNIPPET = (endpoint: string) => `// 0) Detecção do dispositivo (usada no envio, não no 1º acesso).
@@ -273,7 +273,7 @@ export function SnippetsCard({ crm, enabled }: SnippetsCardProps) {
         Como integrar
       </h2>
       <p className="mt-0.5 text-xs text-zinc-500 dark:text-zinc-400">
-        Endpoint público de captura — ligue seus formulários, landing pages ou parceiros neste CRM.
+        Endpoint público de captura — ligue seus formulários, landing pages ou parceiros neste pipeline.
         Envie <code className="font-mono text-[11px]">name</code> e{' '}
         <code className="font-mono text-[11px]">email</code> (obrigatórios), os demais campos
         abaixo são opcionais. Inclua a origem para saber de onde cada lead veio.
@@ -352,7 +352,7 @@ export function SnippetsCard({ crm, enabled }: SnippetsCardProps) {
                 Mande a origem junto — senão o lead chega sem saber de onde veio
               </h3>
               <p className="mt-1 text-[12px] leading-relaxed text-blue-900/80 dark:text-blue-200/80">
-                O CRM não descobre a origem sozinho: ele só registra o que o seu formulário
+                O sistema não descobre a origem sozinho: ele só registra o que o seu formulário
                 enviar. Quem chega sem <code className="font-mono text-[11px]">utm_source</code>{' '}
                 entra no relatório de Fontes de leads como{' '}
                 <span className="font-mono text-[11px]">(sem origem)</span>.

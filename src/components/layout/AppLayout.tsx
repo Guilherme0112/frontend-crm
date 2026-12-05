@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Plug,
   User,
   Users,
   UsersRound,
@@ -52,7 +53,7 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
     title: 'Operação',
     items: [
       { to: '/', label: 'Visão Geral', icon: LayoutDashboard, end: true },
-      { to: '/crms', label: 'CRMs', icon: FolderKanban },
+      { to: '/crms', label: 'Pipelines', icon: FolderKanban },
       { to: '/agenda', label: 'Agenda', icon: CalendarDays },
       { to: '/disparos', label: 'Disparos', icon: UsersRound },
     ],
@@ -83,8 +84,8 @@ const THEME_OPTIONS = [
 
 function getPageTitle(pathname: string): string {
   if (pathname === '/') return 'Visão Geral';
-  if (pathname === '/crms') return 'CRMs';
-  if (pathname === '/crms/dashboard') return 'Dashboard de todos os CRMs';
+  if (pathname === '/crms') return 'Pipelines';
+  if (pathname === '/crms/dashboard') return 'Dashboard de todos os Pipelines';
   if (/^\/crms\/\d+\/board/.test(pathname)) return 'Quadro Kanban';
   if (/^\/groups\/\d+/.test(pathname) || /^\/disparos\/\d+/.test(pathname)) return 'Grupo';
   if (/^\/crms\/\d+\/integration/.test(pathname)) return 'Integração pública';
@@ -105,6 +106,8 @@ function getPageTitle(pathname: string): string {
   if (pathname === '/invoices') return 'Faturas';
   if (pathname === '/company') return 'Empresa';
   if (pathname === '/webhooks') return 'Webhooks';
+  if (pathname === '/integrations') return 'Integrações';
+  if (pathname === '/integrations/docs') return 'Documentação da API pública';
   if (pathname === '/team/dashboard') return 'Dashboard do time';
   if (pathname === '/team') return 'Equipe';
   if (pathname === '/profile') return 'Meu Perfil';
@@ -462,6 +465,17 @@ export function AppLayout() {
                       >
                         <Webhook className="h-4 w-4" strokeWidth={1.8} />
                         Webhooks
+                      </Link>
+                    )}
+                    {mayManageCompany && (
+                      <Link
+                        to="/integrations"
+                        role="menuitem"
+                        onClick={() => setProfileOpen(false)}
+                        className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-[13px] font-medium text-zinc-700 transition-colors hover:bg-blue-50 hover:text-blue-800 dark:text-zinc-200 dark:hover:bg-blue-500/10 dark:hover:text-white"
+                      >
+                        <Plug className="h-4 w-4" strokeWidth={1.8} />
+                        Integrações
                       </Link>
                     )}
                     <button

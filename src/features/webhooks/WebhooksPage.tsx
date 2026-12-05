@@ -328,7 +328,7 @@ export function WebhooksPage() {
         open={formOpen}
         onClose={() => setFormOpen(false)}
         title={editing ? 'Editar webhook' : 'Novo webhook'}
-        description={editing ? 'Atualize os eventos e a URL de destino.' : 'Configure para onde o CRM deve enviar os eventos.'}
+        description={editing ? 'Atualize os eventos e a URL de destino.' : 'Configure para onde o pipeline deve enviar os eventos.'}
         size="lg"
       >
         <WebhookForm

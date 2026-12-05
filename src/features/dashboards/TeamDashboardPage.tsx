@@ -103,7 +103,7 @@ export function TeamDashboardPage() {
             <h2 className="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Atividade</h2>
             <MetricHelp label="Atividade">
               O que cada pessoa <strong>registrou</strong> na janela: movimentações de etapa e
-              compromissos. Não mede esforço nem resultado — mede uso do CRM. Alguém com
+              compromissos. Não mede esforço nem resultado — mede uso da plataforma. Alguém com
               muita venda e pouca atividade aqui está fechando fora do sistema, e é isso que
               deixa os outros dashboards com buraco.
             </MetricHelp>

@@ -31,6 +31,8 @@ import { CompanyPage } from '@/src/features/company/CompanyPage';
 import { TeamPage } from '@/src/features/team/TeamPage';
 import { ProfilePage } from '@/src/features/profile/ProfilePage';
 import { WebhooksPage } from '@/src/features/webhooks/WebhooksPage';
+import { IntegrationsPage } from '@/src/features/integrations/IntegrationsPage';
+import { ApiDocsPage } from '@/src/features/integrations/ApiDocsPage';
 
 export function AppRoutes() {
   return (
@@ -75,6 +77,8 @@ export function AppRoutes() {
             <Route path="/team" element={<TeamPage />} />
             <Route path="/team/dashboard" element={<TeamDashboardPage />} />
             <Route path="/webhooks" element={<WebhooksPage />} />
+            <Route path="/integrations" element={<IntegrationsPage />} />
+            <Route path="/integrations/docs" element={<ApiDocsPage />} />
           </Route>
           <Route path="/profile" element={<ProfilePage />} />
         </Route>

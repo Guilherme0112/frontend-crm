@@ -47,7 +47,7 @@ import { PageHeader } from '@/src/components/layout/PageHeader';
 const PRESET_COLORS = ['#2563eb', '#0d9488', '#d97706', '#dc2626', '#4f46e5', '#0f172a'];
 
 const crmSchema = z.object({
-  name: z.string().trim().min(2, 'Informe o nome do CRM'),
+  name: z.string().trim().min(2, 'Informe o nome do pipeline'),
   description: z.string().optional(),
   color: z
     .string()
@@ -145,15 +145,15 @@ export function CrmsPage() {
     try {
       if (editingCrm) {
         await updateMutation.mutateAsync({ id: editingCrm.id, payload });
-        toast.success('CRM atualizado');
+        toast.success('Pipeline atualizado');
       } else {
         await createMutation.mutateAsync(payload);
-        toast.success('CRM criado');
+        toast.success('Pipeline criado');
       }
       setModalOpen(false);
     } catch (error) {
       applyServerErrors(error, setError);
-      toast.error('Erro ao salvar CRM', getApiErrorMessage(error));
+      toast.error('Erro ao salvar pipeline', getApiErrorMessage(error));
     }
   };
 
@@ -161,10 +161,10 @@ export function CrmsPage() {
     if (!deletingCrm) return;
     try {
       await deleteMutation.mutateAsync(deletingCrm.id);
-      toast.success('CRM excluído');
+      toast.success('Pipeline excluído');
       setDeletingCrm(null);
     } catch (error) {
-      toast.error('Erro ao excluir CRM', getApiErrorMessage(error));
+      toast.error('Erro ao excluir pipeline', getApiErrorMessage(error));
     }
   };
 
@@ -174,7 +174,7 @@ export function CrmsPage() {
     <div className="space-y-6">
       <PageHeader
         eyebrow="Operação"
-        title="CRMs"
+        title="Pipelines"
         description="Gerencie seus funis de atendimento, tokens de integração e quadros Kanban."
         actions={
           <>
@@ -206,7 +206,7 @@ export function CrmsPage() {
               startIcon={<BarChart3 className="h-4 w-4" />}
               sx={{ width: { xs: '100%', sm: 'auto' } }}
             >
-              Comparar CRMs
+              Comparar Pipelines
             </Button>
             <ActionButton
               type="button"
@@ -215,7 +215,7 @@ export function CrmsPage() {
               sx={{ width: { xs: '100%', sm: 'auto' } }}
               startIcon={<Plus className="h-4 w-4" strokeWidth={2.2} />}
             >
-              Novo CRM
+              Novo Pipeline
             </ActionButton>
           </>
         }
@@ -225,22 +225,22 @@ export function CrmsPage() {
         <CardsGridSkeleton count={3} />
       ) : crmsQuery.isError ? (
         <ErrorState
-          title="Erro ao carregar CRMs"
+          title="Erro ao carregar Pipelines"
           error={crmsQuery.error}
           onRetry={() => void crmsQuery.refetch()}
         />
       ) : crms.length === 0 ? (
         <EmptyState
           icon={<FolderKanban className="h-5 w-5" />}
-          title="Nenhum CRM cadastrado"
-          description="Crie seu primeiro CRM para configurar etapas personalizadas e acompanhar seus leads."
+          title="Nenhum pipeline cadastrado"
+          description="Crie seu primeiro pipeline para configurar etapas personalizadas e acompanhar seus leads."
           action={
             <ActionButton
               type="button"
               onClick={openCreateModal}
               startIcon={<Plus className="h-4 w-4" strokeWidth={2.2} />}
             >
-              Criar primeiro CRM
+              Criar primeiro Pipeline
             </ActionButton>
           }
         />
@@ -367,7 +367,7 @@ export function CrmsPage() {
       <Modal
         open={modalOpen}
         onClose={() => setModalOpen(false)}
-        title={editingCrm ? 'Editar CRM' : 'Novo CRM'}
+        title={editingCrm ? 'Editar Pipeline' : 'Novo Pipeline'}
         description="Defina o nome, descrição e cor identificadora do funil."
       >
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4" noValidate>
@@ -423,7 +423,7 @@ export function CrmsPage() {
           <ModalActions
             onCancel={() => setModalOpen(false)}
             isPending={createMutation.isPending || updateMutation.isPending}
-            submitLabel={editingCrm ? 'Salvar alterações' : 'Criar CRM'}
+            submitLabel={editingCrm ? 'Salvar alterações' : 'Criar Pipeline'}
           />
         </form>
       </Modal>
@@ -478,9 +478,9 @@ export function CrmsPage() {
         onClose={() => setDeletingCrm(null)}
         onConfirm={() => void handleDelete()}
         isPending={deleteMutation.isPending}
-        title="Excluir CRM"
-        description={`Tem certeza que deseja excluir o CRM "${deletingCrm?.name ?? ''}"? Todas as etapas associadas serão afetadas.`}
-        confirmLabel="Excluir CRM"
+        title="Excluir Pipeline"
+        description={`Tem certeza que deseja excluir o pipeline "${deletingCrm?.name ?? ''}"? Todas as etapas associadas serão afetadas.`}
+        confirmLabel="Excluir Pipeline"
       />
     </div>
   );

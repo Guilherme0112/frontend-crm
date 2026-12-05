@@ -98,10 +98,10 @@ export function CrmDashboardPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Voltar para CRMs</span>
+          <span>Voltar para Pipelines</span>
         </Link>
         <ErrorState
-          title="CRM não encontrado"
+          title="Pipeline não encontrado"
           error={crmQuery.error}
           onRetry={() => void crmQuery.refetch()}
         />
@@ -131,7 +131,7 @@ export function CrmDashboardPage() {
           <span>Voltar ao quadro</span>
         </Link>
         <ErrorState
-          title="Erro ao carregar relatório do CRM"
+          title="Erro ao carregar relatório do pipeline"
           error={dashboardQuery.error}
           onRetry={() => void dashboardQuery.refetch()}
         />
@@ -147,7 +147,7 @@ export function CrmDashboardPage() {
     <div className="space-y-6">
       <PageHeader
         trail={[
-          { to: '/crms', label: 'Todos os CRMs' },
+          { to: '/crms', label: 'Todos os Pipelines' },
           { to: `/crms/${crm.id}/board`, label: crm.name },
           { label: 'Visão geral' },
         ]}

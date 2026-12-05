@@ -207,7 +207,7 @@ export function LeadDetailPage() {
           className="inline-flex items-center gap-1.5 text-sm font-medium text-zinc-600 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-zinc-100"
         >
           <ArrowLeft className="h-4 w-4" />
-          <span>Voltar para CRMs</span>
+          <span>Voltar para Pipelines</span>
         </Link>
         <ErrorState
           title="Lead não encontrado"
@@ -223,7 +223,7 @@ export function LeadDetailPage() {
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       <PageHeader
-        trail={[{ to: '/crms', label: 'Voltar para CRMs' }]}
+        trail={[{ to: '/crms', label: 'Voltar para Pipelines' }]}
         eyebrow="Lead"
         title={lead.name}
         description={[

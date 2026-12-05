@@ -86,7 +86,7 @@ export function DashboardPage() {
             to="/crms"
             className="btn-saldup inline-flex w-full items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium sm:w-auto"
           >
-            <span>Abrir CRMs</span>
+            <span>Abrir Pipelines</span>
             <ArrowRight className="h-4 w-4" />
           </Link>
         }
@@ -206,7 +206,7 @@ export function DashboardPage() {
               <EmptyState
                 icon={<Users className="h-5 w-5" />}
                 title="Nenhum lead cadastrado"
-                description="Quando leads entrarem pelos seus CRMs, os 5 mais recentes aparecerão aqui."
+                description="Quando leads entrarem pelos seus pipelines, os 5 mais recentes aparecerão aqui."
               />
             </div>
           ) : (
@@ -346,7 +346,7 @@ export function DashboardPage() {
         <section className="min-w-0 rounded-xl border border-zinc-950/[0.07] bg-white dark:border-white/[0.07] dark:bg-[#17171a]">
           <div className="flex items-center justify-between gap-3 border-b border-zinc-950/[0.07] px-4 py-4 sm:px-5 dark:border-white/[0.07]">
             <h2 className="truncate text-base font-semibold text-zinc-900 dark:text-zinc-100">
-              Seus CRMs
+              Seus Pipelines
             </h2>
             <Link
               to="/crms"
@@ -364,14 +364,14 @@ export function DashboardPage() {
             <div className="p-4 sm:p-5">
               <EmptyState
                 icon={<FolderKanban className="h-5 w-5" />}
-                title="Nenhum CRM criado"
-                description="Crie seu primeiro CRM para organizar etapas e gerenciar leads no Kanban."
+                title="Nenhum pipeline criado"
+                description="Crie seu primeiro pipeline para organizar etapas e gerenciar leads no Kanban."
                 action={
                   <Link
                     to="/crms"
                     className="btn-saldup inline-flex items-center rounded-lg px-4 py-2 text-sm font-medium"
                   >
-                    Criar CRM
+                    Criar Pipeline
                   </Link>
                 }
               />

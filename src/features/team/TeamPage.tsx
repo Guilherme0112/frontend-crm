@@ -281,7 +281,7 @@ export function TeamPage() {
           <EmptyState
             icon={<Users className="h-6 w-6" />}
             title="Nenhum membro encontrado"
-            description="Adicione membros para compartilhar o acesso ao CRM."
+            description="Adicione membros para compartilhar o acesso aos pipelines."
             action={
               <ActionButton type="button" onClick={openCreate} startIcon={<Plus className="h-4 w-4" />} sx={{ width: { xs: '100%', sm: 'auto' } }}>
                 Novo membro
@@ -465,7 +465,7 @@ export function TeamPage() {
                 label="Papel"
                 htmlFor="team-role"
                 error={errors.role?.message}
-                hint="Membros acessam CRM e Agenda; administradores também gerenciam equipe e empresa."
+                hint="Membros acessam Pipelines e Agenda; administradores também gerenciam equipe e empresa."
                 floatingLabel={false}
                 dense
               >

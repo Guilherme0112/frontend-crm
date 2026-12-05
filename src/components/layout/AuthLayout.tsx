@@ -4,7 +4,7 @@ import { CheckCircle2 } from 'lucide-react';
 import { LogoMark } from '@/src/components/common/LogoMark';
 
 const HIGHLIGHTS = [
-  'CRMs multiempresa com Kanban, etapas e SLAs por coluna',
+  'Pipelines multiempresa com Kanban, etapas e SLAs por coluna',
   'Cadência de envio com templates e métricas de conversão',
   'Faturas, assinaturas e equipe geridos no mesmo lugar',
 ];
@@ -29,7 +29,7 @@ export function AuthLayout({ children }: AuthLayoutProps) {
         <div className="max-w-md">
           <p className="eyebrow text-blue-300/80">Plataforma comercial</p>
           <h1 className="mt-4 font-display text-4xl font-semibold leading-[1.08] tracking-tight text-white xl:text-5xl">
-            O CRM da sua empresa inteiro, em um lugar só.
+            Toda a operação comercial da sua empresa, em um lugar só.
           </h1>
           <p className="mt-5 text-[15px] leading-relaxed text-zinc-400">
             Do primeiro contato à fatura paga: capture leads, mova oportunidades no
