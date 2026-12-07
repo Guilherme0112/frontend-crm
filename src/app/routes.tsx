@@ -33,6 +33,7 @@ import { ProfilePage } from '@/src/features/profile/ProfilePage';
 import { WebhooksPage } from '@/src/features/webhooks/WebhooksPage';
 import { IntegrationsPage } from '@/src/features/integrations/IntegrationsPage';
 import { ApiDocsPage } from '@/src/features/integrations/ApiDocsPage';
+import { TransfersPage } from '@/src/features/transfers/TransfersPage';
 
 export function AppRoutes() {
   return (
@@ -57,6 +58,9 @@ export function AppRoutes() {
           <Route path="/leads/:id" element={<LeadDetailPage />} />
           <Route path="/leads/:id/history" element={<LeadHistoryPage />} />
           <Route path="/agenda" element={<AgendaPage />} />
+          {/* Fora do AdminRoute de propósito: importar é permission:crm (todos os
+              papéis). A seção de exportar se esconde para member dentro da página. */}
+          <Route path="/transfers" element={<TransfersPage />} />
           <Route path="/sending-templates" element={<SendingTemplatesPage />} />
           <Route path="/disparos" element={<GroupsPage />} />
           <Route path="/disparos/:id" element={<GroupPage />} />

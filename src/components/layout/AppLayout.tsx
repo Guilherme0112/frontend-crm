@@ -2,6 +2,7 @@ import IconButton from '@mui/material/IconButton';
 import { useState, useRef, useEffect } from 'react';
 import { NavLink, Outlet, useLocation, Link } from 'react-router-dom';
 import {
+  ArrowRightLeft,
   Building2,
   CalendarDays,
   CreditCard,
@@ -56,6 +57,9 @@ const NAV_GROUPS: { title: string; items: NavItem[] }[] = [
       { to: '/crms', label: 'Pipelines', icon: FolderKanban },
       { to: '/agenda', label: 'Agenda', icon: CalendarDays },
       { to: '/disparos', label: 'Disparos', icon: UsersRound },
+      // Sem `roles`: importar é de todos os papéis; a seção de exportar se esconde
+      // para member dentro da página (permission:reports é do backend).
+      { to: '/transfers', label: 'Importação e exportação', icon: ArrowRightLeft },
     ],
   },
   {
@@ -94,6 +98,7 @@ function getPageTitle(pathname: string): string {
   if (/^\/leads\/\d+\/history/.test(pathname)) return 'Histórico do Lead';
   if (/^\/leads\/\d+/.test(pathname)) return 'Detalhes do Lead';
   if (pathname === '/agenda') return 'Agenda';
+  if (pathname === '/transfers') return 'Importação e exportação';
   if (pathname === '/sending-templates') return 'Templates de E-mail';
   if (pathname === '/disparos/dashboard') return 'Saúde dos disparos';
   if (pathname === '/groups' || pathname === '/disparos') return 'Disparos';
